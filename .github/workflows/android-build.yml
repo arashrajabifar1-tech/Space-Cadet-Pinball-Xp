@@ -10,10 +10,6 @@ on:
 permissions:
   contents: read
 
-env:
-  ANDROID_HOME: /usr/local/lib/android/sdk
-  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,25 +25,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # GitHub's Ubuntu runners already include Android SDK command-line tools.
-      # Do not install the obsolete "tools" package: it was removed from sdkmanager.
-      - name: Accept Android SDK licenses
-        shell: bash
-        run: |
-          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/16.0/bin/sdkmanager"
-          test -x "$SDKMANAGER"
-          set +o pipefail
-          yes | "$SDKMANAGER" --sdk_root="${ANDROID_HOME}" --licenses
-          set -o pipefail
-
-      - name: Install Android and native build packages
-        run: |
-          "${ANDROID_HOME}/cmdline-tools/16.0/bin/sdkmanager" --sdk_root="${ANDROID_HOME}" \
-            "platform-tools" \
-            "platforms;android-33" \
-            "build-tools;33.0.2" \
-            "cmake;3.22.1" \
-            "ndk;23.1.7779620"
+      # "tools" is obsolete and no longer published by Google's SDK repository.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-33 build-tools;33.0.2 cmake;3.22.1 ndk;23.1.7779620
 
       - name: Build debug APK (verification only)
         working-directory: vendor/android-port
