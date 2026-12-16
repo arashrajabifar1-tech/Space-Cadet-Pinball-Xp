@@ -1,4 +1,4 @@
-name: Android build check
+name: Optimized Android APKs
 
 on:
   workflow_dispatch:
@@ -33,16 +33,37 @@ jobs:
       - name: Remove optional background music
         run: python3 .github/scripts/remove-background-music.py
 
-      - name: Build debug APK
+      - name: Configure ARM64 optimized Release
+        run: python3 .github/scripts/configure-optimized-build.py arm64
+
+      - name: Build ARM64 optimized APK
         working-directory: vendor/android-port
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon clean assembleRelease
+          mkdir -p ../../dist
+          cp app/build/outputs/apk/release/app-release.apk ../../dist/SpaceCadet-Reborn-arm64.apk
 
-      - name: Upload debug APK artifact
+      - name: Verify ARM64 APK contents
+        run: python3 .github/scripts/verify-apk.py dist/SpaceCadet-Reborn-arm64.apk arm64
+
+      - name: Configure Universal optimized Release
+        run: python3 .github/scripts/configure-optimized-build.py universal
+
+      - name: Build Universal optimized APK
+        working-directory: vendor/android-port
+        run: |
+          ./gradlew --no-daemon clean assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../../dist/SpaceCadet-Reborn-universal.apk
+
+      - name: Verify Universal APK contents
+        run: python3 .github/scripts/verify-apk.py dist/SpaceCadet-Reborn-universal.apk universal
+
+      - name: Upload optimized APKs
         uses: actions/upload-artifact@v4
         with:
-          name: spacecadet-reborn-no-music-debug
-          path: vendor/android-port/app/build/outputs/apk/debug/*.apk
+          name: spacecadet-reborn-optimized-release
+          path: dist/*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+          compression-level: 0
