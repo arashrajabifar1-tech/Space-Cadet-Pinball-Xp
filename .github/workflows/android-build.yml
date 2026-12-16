@@ -25,11 +25,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # GitHub's Ubuntu runners already include Android SDK command-line tools.
+      # Do not install the obsolete "tools" package: it was removed from sdkmanager.
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | sdkmanager --sdk_root="${ANDROID_HOME}" --licenses
+          set -o pipefail
 
-      - name: Install native build tools
-        run: sdkmanager "cmake;3.22.1" "ndk;23.1.7779620"
+      - name: Install Android and native build packages
+        run: |
+          sdkmanager --sdk_root="${ANDROID_HOME}" \
+            "platform-tools" \
+            "platforms;android-33" \
+            "build-tools;33.0.2" \
+            "cmake;3.22.1" \
+            "ndk;23.1.7779620"
 
       - name: Build debug APK (verification only)
         working-directory: vendor/android-port
