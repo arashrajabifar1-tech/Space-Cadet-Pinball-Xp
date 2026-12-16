@@ -25,18 +25,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # "tools" is obsolete and no longer published by Google's SDK repository.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools platforms;android-33 build-tools;33.0.2 cmake;3.22.1 ndk;23.1.7779620
 
-      - name: Build debug APK (verification only)
+      - name: Remove optional background music
+        run: python3 .github/scripts/remove-background-music.py
+
+      - name: Build debug APK
         working-directory: vendor/android-port
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleDebug
 
-      # Intentionally do not publish or upload the APK: upstream game-data
-      # licensing and redistribution permissions have not been independently
-      # verified for this repository.
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spacecadet-reborn-no-music-debug
+          path: vendor/android-port/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
