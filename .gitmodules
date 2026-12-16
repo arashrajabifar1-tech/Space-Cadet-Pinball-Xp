@@ -1,0 +1,4 @@
+[submodule "vendor/android-port"]
+	path = vendor/android-port
+	url = https://github.com/fexed/Pinball-on-Android.git
+	branch = android
