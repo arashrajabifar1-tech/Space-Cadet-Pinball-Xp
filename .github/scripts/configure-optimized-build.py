@@ -19,8 +19,8 @@ gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
 gradle = replace_once(gradle, "    id 'com.google.gms.google-services'\n", "", "Google Services plugin")
 gradle = replace_once(gradle, '        applicationId "com.fexed.spacecadetpinball"\n',
                       '        applicationId "com.tizandish.spacecadetxp"\n', "application ID")
-gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 4\n", "version code")
-gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.1"\n', "version name")
+gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 5\n", "version code")
+gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.2"\n', "version name")
 gradle = replace_once(gradle, "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n",
                       "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n        ndk { abiFilters 'arm64-v8a' }\n",
                       "ARM64 ABI insertion point")
@@ -344,8 +344,8 @@ if "TableG->CurrentPlayer + 1 != TableG->PlayerCount || TableG->BallCount" not i
     raise SystemExit("Native final-ball/game-over branch changed")
 if "pb::mode_change(GameModes::GameOver);" not in control_cpp:
     raise SystemExit("Native Game Over state transition was not found")
-if "getString(R.string.remainingballs, balls)" not in main_activity:
-    raise SystemExit("Android remaining-ball display path is missing")
+if 'mBinding.ballValue.setText("BALL " + Math.max(0, balls))' not in main_activity:
+    raise SystemExit("Android remaining-ball HUD display path is missing")
 
 print("PASS: verified the 3 -> 2 -> 1 remaining-ball display path and native Game Over transition.")
 
@@ -361,12 +361,6 @@ layout = replace_once(
     'app:layout_constraintTop_toBottomOf="@+id/replay"',
     'app:layout_constraintTop_toTopOf="parent"',
     "align pause with top controls",
-)
-layout = replace_once(
-    layout,
-    'android:id="@+id/cheatAlert"',
-    'android:id="@+id/cheatAlert"\n            android:visibility="gone"',
-    "hide legacy cheat text alert",
 )
 layout_path.write_text(layout, encoding="utf-8")
 
@@ -418,4 +412,4 @@ new_orientation = """    @Override
 activity = replace_once(activity, old_orientation, new_orientation, "keep legacy overlays hidden after rotation")
 activity_path.write_text(activity, encoding="utf-8")
 
-print("Configured Space Cadet Pinball XP Lite 1.2.1: clean top controls, live XP HUD, original game-over sound/light show.")
+print("Configured Space Cadet Pinball XP Lite 1.2.2: clean top controls, live XP HUD, original game-over sound/light show.")

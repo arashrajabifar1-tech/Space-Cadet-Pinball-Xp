@@ -23,7 +23,7 @@ control = read("SpaceCadetPinball/control.cpp")
 
 checks = {
     "remaining-balls default is enabled": "return prefs.getBoolean(KEY_REMAININGBALLS, true);" in prefs,
-    "HUD displays remaining balls": "getString(R.string.remainingballs, balls)" in main,
+    "HUD displays remaining balls": 'mBinding.ballValue.setText("BALL " + Math.max(0, balls))' in main,
     "native game starts with three balls": "MaxBallCount = 3;" in table,
     "native remaining-ball callback is intact": "postRemainingBalls(ExtraBalls + BallCount);" in table,
     "native drain decrements one ball": "TableG->ChangeBallCount(TableG->BallCount - 1);" in control,
