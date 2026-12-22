@@ -47,9 +47,25 @@ gradle = replace_once(gradle, old_release, new_release, "release build type")
 (root / "app/build.gradle").write_text(gradle, encoding="utf-8")
 
 top_gradle = (root / "build.gradle").read_text(encoding="utf-8")
+top_gradle = replace_once(
+    top_gradle,
+    "        google()\n        mavenCentral()\n",
+    "        google()\n        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }\n        mavenCentral()\n",
+    "add a Maven Central mirror to the Android buildscript repositories",
+)
 top_gradle = replace_once(top_gradle, "        classpath 'com.google.gms:google-services:4.3.15'\n", "",
                           "Google Services build plugin")
 (root / "build.gradle").write_text(top_gradle, encoding="utf-8")
+
+settings_gradle_path = root / "settings.gradle"
+settings_gradle = settings_gradle_path.read_text(encoding="utf-8")
+settings_gradle = replace_once(
+    settings_gradle,
+    "        google()\n        mavenCentral()\n",
+    "        google()\n        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }\n        mavenCentral()\n",
+    "add a Maven Central mirror to application dependency repositories",
+)
+settings_gradle_path.write_text(settings_gradle, encoding="utf-8")
 
 # Strip Firebase event collection while preserving the original native game callbacks.
 activity_path = root / "app/src/main/java/com/fexed/spacecadetpinball/MainActivity.java"

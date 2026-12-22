@@ -73,6 +73,8 @@ checks.update({
     "pilot artwork is placed beside the XP score panel": "@drawable/pilot_splash" in layout and 'android:id="@+id/pilotImage"' in layout,
     "game touch area starts below the HUD": 'app:layout_constraintTop_toBottomOf="@+id/xpHud"' in layout,
     "native build pins the known NDK toolchain": "ndkVersion '21.4.7075529'" in read("app/build.gradle"),
+    "buildscript uses a Maven Central mirror before central": "maven-central.storage-download.googleapis.com/maven2/" in read("build.gradle"),
+    "application dependencies use a Maven Central mirror before central": "maven-central.storage-download.googleapis.com/maven2/" in read("settings.gradle"),
     "native game viewport is shifted and resized below HUD": "positionGameViewport()" in main and "View gameSurface = gameLayout.getChildAt(0);" in main and "gameSurface.setLayoutParams(params)" in main,
     "SDL surface layout uses public View API": "mSurface.setLayoutParams(params)" not in main,
     "restart uses a single-tap F2 action": "mBinding.replay.setOnClickListener" in main and "KeyEvent.KEYCODE_F2" in main and "setOnLongClickListener" not in main,
