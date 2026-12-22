@@ -434,10 +434,10 @@ new_orientation = """    @Override
 activity = replace_once(activity, old_orientation, new_orientation, "keep legacy overlays hidden after rotation")
 activity_path.write_text(activity, encoding="utf-8")
 
-print("Configured Space Cadet Pinball XP Lite 1.2.3: validated XML, clean top controls, live XP HUD, original game-over sound/light show.")
+print("Applied native Android interface integration and validated game-state callbacks.")
 
 
-# --- Version 1.2.4: personal score history, clean settings, and a standard viewport ---
+# Local score history, streamlined settings, and a fitted gameplay viewport
 import binascii
 import re
 import struct
@@ -941,7 +941,7 @@ for item in list(strings_root):
         strings_root.remove(item)
 labels = {item.get("name"): item for item in strings_root.findall("string")}
 if "credits" in labels:
-    labels["credits"].text = "Reverse-engineering research, native game analysis, Android engineering, interface design, and this edition's development: Arash Rajabifar — Tizandish Studio."
+    labels["credits"].text = "Reverse-engineering research, native game analysis, Android engineering, interface design, and development: Arash Rajabifar / Tizandish Studio."
 if "goto_googleplay" in labels:
     labels["goto_googleplay"].text = "Explore my games and projects on GitHub"
 if "leaderboard" in labels:
@@ -955,6 +955,8 @@ for name, value in (
 ):
     if name not in labels:
         ET.SubElement(strings_root, "string", {"name": name}).text = value
+if "onlyhigherthan" in labels:
+    labels["onlyhigherthan"].set("formatted", "false")
 strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
 
 # Remove cheat descriptions from every shipped locale, not only the default English strings.
