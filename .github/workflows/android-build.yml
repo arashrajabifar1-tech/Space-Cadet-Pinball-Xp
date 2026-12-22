@@ -1,4 +1,4 @@
-name: Space Cadet Pinball XP Lite - ARM64 build
+name: Space Cadet Pinball XP 1.2.6 - ARM64 build
 
 on:
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
       - name: Configure compact ARM64 edition
         run: python3 .github/scripts/configure-optimized-build.py arm64
 
-      - name: Verify customized game flow and UI settings
+      - name: Verify customized game flow and Settings
         run: python3 .github/scripts/verify-game-flow.py
 
       - name: Build optimized release APK
@@ -60,7 +60,7 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Space-Cadet-Pinball-XP-1.2.5-ARM64
+          name: Space-Cadet-Pinball-XP-1.2.6-ARM64
           path: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
             apk-sha256.txt
@@ -71,12 +71,13 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.5
-          name: Space Cadet Pinball XP 1.2.5 (ARM64)
+          tag_name: v1.2.6
+          name: Space Cadet Pinball XP 1.2.6 (ARM64)
           body: |
-            Android ARM64 release with the pilot artwork beside the XP scoreboard,
-            a lowered gameplay viewport, local My Scores history, clean Settings,
-            and single-tap restart.
+            Android ARM64 release with only Sound and Full screen in Settings,
+            no bottom-of-screen text or controls, the user's supplied pilot
+            artwork behind the HUD, and a name prompt for each locally saved
+            game result in My Scores.
           files: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
             apk-sha256.txt

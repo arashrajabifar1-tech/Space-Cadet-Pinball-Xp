@@ -23,6 +23,9 @@ with ZipFile(apk) as z:
     if missing:
         raise SystemExit(f"Required original game assets missing: {missing}")
 
+    if not any(Path(n).name == "hud_pilot.webp" for n in names):
+        raise SystemExit("The user's pilot-in-spacecraft HUD artwork is missing from the APK")
+
     if any(n.lower().endswith("/pinball.mp3") or n.lower() == "assets/pinball.mp3" for n in names):
         raise SystemExit("Optional MP3 soundtrack unexpectedly remains in APK")
 
@@ -49,6 +52,7 @@ with ZipFile(apk) as z:
     print(f"Native ABIs: {', '.join(abi_dirs)}")
     print(f"Native libraries: {len(native_libs)}")
     print(f"Retained WAV effects: {len(wavs)}")
-    print(f"Required game assets: {len(required)}/{len(required)}")
+    print(f"Required original game assets: {len(required)}/{len(required)}")
+    print("User-supplied HUD pilot artwork: present")
     print("Optional MP3: absent")
     print("Firebase telemetry: absent")
