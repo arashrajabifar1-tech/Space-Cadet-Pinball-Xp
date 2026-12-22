@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Source-level regression checks for the customized Android game build."""
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 root = Path("vendor/android-port")
 
@@ -13,6 +14,10 @@ def read(path: str) -> str:
 prefs = read("app/src/main/java/com/fexed/spacecadetpinball/PrefsHelper.java")
 main = read("app/src/main/java/com/fexed/spacecadetpinball/MainActivity.java")
 layout = read("app/src/main/res/layout/activity_main.xml")
+try:
+    ET.fromstring(layout)
+except ET.ParseError as exc:
+    raise SystemExit(f"FAIL: activity_main.xml is not valid XML: {exc}") from exc
 table_source = read("SpaceCadetPinball/TPinballTable.cpp")
 pb_source = read("SpaceCadetPinball/pb.cpp")
 settings = read("app/src/main/java/com/fexed/spacecadetpinball/Settings.java")
@@ -36,7 +41,7 @@ checks = {
     "Arash downstream attribution present": "Arash Rajabifar" in strings,
     "game version-link label cleared": '<string name="goto_github"></string>' in strings,
 
-    "legacy text widgets are hidden": all((f'android:id="@+id/{view}' + '\n            android:visibility="gone"') in layout for view in ("missiontxt", "ballstxt", "infotxt", "txtscore")),
+    "legacy text widgets are hidden": all((f'android:id="@+id/{view}"' + '\n            android:visibility="gone"') in layout for view in ("missiontxt", "ballstxt", "infotxt", "txtscore")),
     "retro HUD score and high-score views exist": all(f'android:id="@+id/{view}' in layout for view in ("scoreValue", "highScoreValue", "ballValue", "playerLabel")),
     "score is wired to live HUD": "mBinding.scoreValue.setText(str)" in main,
     "ball count is wired to live HUD": 'mBinding.ballValue.setText("BALL " + Math.max(0, balls))' in main,

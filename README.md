@@ -1,10 +1,10 @@
-# Space Cadet Pinball XP Lite — 1.2.2
+# Space Cadet Pinball XP Lite — 1.2.3
 
 A compact, ARM64-focused Android edition of the classic **3D Pinball for Windows – Space Cadet**.
 
 This is a downstream Android project, not a clean-room remake or a claim of ownership over the original game engine or Windows game data. The Android port remains a pinned Git submodule so code lineage, upstream licences, and notices remain traceable.
 
-## Version 1.2.2
+## Version 1.2.3
 
 - Replaces the text-heavy Android overlay with a compact Windows XP-inspired scoreboard: player, live score, saved high score, and remaining ball count.
 - Hides legacy green/status text and optional tilt labels; only settings, pause/resume, and restart controls remain visible.

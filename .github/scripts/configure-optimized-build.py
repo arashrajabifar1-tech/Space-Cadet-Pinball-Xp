@@ -2,6 +2,7 @@
 """Apply the compact, branded Android build profile to the pinned upstream port."""
 from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 
 if len(sys.argv) != 2 or sys.argv[1] != "arm64":
     raise SystemExit("Usage: configure-optimized-build.py arm64")
@@ -19,8 +20,8 @@ gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
 gradle = replace_once(gradle, "    id 'com.google.gms.google-services'\n", "", "Google Services plugin")
 gradle = replace_once(gradle, '        applicationId "com.fexed.spacecadetpinball"\n',
                       '        applicationId "com.tizandish.spacecadetxp"\n', "application ID")
-gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 5\n", "version code")
-gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.2"\n', "version name")
+gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 6\n", "version code")
+gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.3"\n', "version name")
 gradle = replace_once(gradle, "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n",
                       "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n        ndk { abiFilters 'arm64-v8a' }\n",
                       "ARM64 ABI insertion point")
@@ -210,7 +211,7 @@ layout_path = root / "app/src/main/res/layout/activity_main.xml"
 layout = layout_path.read_text(encoding="utf-8")
 for view_id in ("missiontxt", "ballstxt", "infotxt", "txtscore"):
     layout = replace_once(layout, f'android:id="@+id/{view_id}"',
-        f'android:id="@+id/{view_id}\n            android:visibility="gone"', f"hide legacy {view_id}")
+        f'android:id="@+id/{view_id}"\n            android:visibility="gone"', f"hide legacy {view_id}")
 layout = replace_once(layout, 'android:text="@string/left"', 'android:text=""', "hide left-flipper text")
 layout = replace_once(layout, 'android:text="@string/right"', 'android:text=""', "hide right-flipper text")
 hud = """        <LinearLayout
@@ -273,6 +274,10 @@ hud = """        <LinearLayout
 anchor = '    </androidx.constraintlayout.widget.ConstraintLayout>\n\n    <androidx.constraintlayout.widget.ConstraintLayout\n        android:id="@+id/bottomsheet"'
 layout = replace_once(layout, anchor, hud + anchor, "insert XP HUD")
 layout_path.write_text(layout, encoding="utf-8")
+try:
+    ET.parse(layout_path)
+except ET.ParseError as exc:
+    raise SystemExit(f"Generated Android layout is invalid XML: {exc}") from exc
 drawable_dir = root / "app/src/main/res/drawable"
 (drawable_dir / "xp_hud_frame.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -412,4 +417,4 @@ new_orientation = """    @Override
 activity = replace_once(activity, old_orientation, new_orientation, "keep legacy overlays hidden after rotation")
 activity_path.write_text(activity, encoding="utf-8")
 
-print("Configured Space Cadet Pinball XP Lite 1.2.2: clean top controls, live XP HUD, original game-over sound/light show.")
+print("Configured Space Cadet Pinball XP Lite 1.2.3: validated XML, clean top controls, live XP HUD, original game-over sound/light show.")
