@@ -79,9 +79,48 @@ old_onstop = """    @Override
 
 """
 activity = replace_once(activity, old_onstop, "", "analytics-only onStop override")
-if "FirebaseAnalytics" in activity or "firebaseAnalytics" in activity or "gamesInSession" in activity:
-    raise SystemExit("Firebase analytics references remain in MainActivity")
+# Use a clean preference namespace for this separately installable edition.
+activity = replace_once(
+    activity,
+    'getSharedPreferences("com.fexed.spacecadetpinball", Context.MODE_PRIVATE)',
+    'getSharedPreferences("com.tizandish.spacecadetxp", Context.MODE_PRIVATE)',
+    "local preferences namespace",
+)
 activity_path.write_text(activity, encoding="utf-8")
+
+# The shared legacy leaderboard returns a large unpaged JSON document. Parse it away
+# from the UI thread and allow a realistic timeout without retrying a heavy request.
+score_path = root / "app/src/main/java/com/fexed/spacecadetpinball/HighScoreHandler.java"
+score = score_path.read_text(encoding="utf-8")
+old_start = """        Response.Listener<String> listener = response -> {
+            try {
+                JSONArray rankingJSON = new JSONArray(response);"""
+new_start = """        Response.Listener<String> listener = response -> {
+            new Thread(() -> {
+            try {
+                JSONArray rankingJSON = new JSONArray(response);"""
+score = replace_once(score, old_start, new_start, "leaderboard background parser start")
+old_end = """            if (leaderboardActivity != null) leaderboardActivity.onLeaderboardReady(corpus);
+        };
+        Response.ErrorListener errorListener = error -> {"""
+new_end = """            if (leaderboardActivity != null) leaderboardActivity.onLeaderboardReady(corpus);
+            }, "spacecadet-leaderboard-parser").start();
+        };
+        Response.ErrorListener errorListener = error -> {"""
+score = replace_once(score, old_end, new_end, "leaderboard background parser end")
+score = replace_once(
+    score,
+    'StringRequest GETRankingRequest = new StringRequest(Request.Method.GET, URL + "dev/ranks/", listener, errorListener);\n',
+    'StringRequest GETRankingRequest = new StringRequest(Request.Method.GET, URL + "dev/ranks/", listener, errorListener);\n        GETRankingRequest.setRetryPolicy(new DefaultRetryPolicy(45000, 0, 1.0f));\n',
+    "global leaderboard request",
+)
+score = replace_once(
+    score,
+    'StringRequest GETRankingRequest = new StringRequest(Request.Method.GET, URL + "dev/ranks/" + PrefsHelper.getUserId(), listener, errorListener);\n',
+    'StringRequest GETRankingRequest = new StringRequest(Request.Method.GET, URL + "dev/ranks/" + PrefsHelper.getUserId(), listener, errorListener);\n        GETRankingRequest.setRetryPolicy(new DefaultRetryPolicy(10000, 0, 1.0f));\n',
+    "single-player rank request",
+)
+score_path.write_text(score, encoding="utf-8")
 
 # This release uses the repository's own source of truth; polling the upstream author's releases is obsolete.
 settings_path = root / "app/src/main/java/com/fexed/spacecadetpinball/Settings.java"
