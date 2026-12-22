@@ -14,10 +14,12 @@ def read(path: str) -> str:
 prefs = read("app/src/main/java/com/fexed/spacecadetpinball/PrefsHelper.java")
 main = read("app/src/main/java/com/fexed/spacecadetpinball/MainActivity.java")
 layout = read("app/src/main/res/layout/activity_main.xml")
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 try:
-    ET.fromstring(layout)
+    layout_root = ET.fromstring(layout)
+    strings_root = ET.fromstring(strings)
 except ET.ParseError as exc:
-    raise SystemExit(f"FAIL: activity_main.xml is not valid XML: {exc}") from exc
+    raise SystemExit(f"FAIL: Android layout/resources are not valid XML: {exc}") from exc
 table_source = read("SpaceCadetPinball/TPinballTable.cpp")
 pb_source = read("SpaceCadetPinball/pb.cpp")
 settings = read("app/src/main/java/com/fexed/spacecadetpinball/Settings.java")
@@ -39,9 +41,9 @@ checks = {
     "legacy upstream release URL removed": "fexed/Pinball-on-Android/releases" not in settings,
     "old Play Store link removed": "play.google.com/store/apps/dev" not in settings,
     "Arash downstream attribution present": "Arash Rajabifar" in strings,
-    "game version-link label cleared": '<string name="goto_github"></string>' in strings,
+    "game version-link label cleared": any(node.get("name") == "goto_github" and (node.text is None or node.text.strip() == "") for node in strings_root.findall("string")),
 
-    "legacy text widgets are hidden": all((f'android:id="@+id/{view}"' + '\n            android:visibility="gone"') in layout for view in ("missiontxt", "ballstxt", "infotxt", "txtscore")),
+    "legacy text widgets are hidden": all(any(node.get(ANDROID_NS + "id") == f"@+id/{view}" and node.get(ANDROID_NS + "visibility") == "gone" for node in layout_root.iter()) for view in ("missiontxt", "ballstxt", "infotxt", "txtscore")),
     "retro HUD score and high-score views exist": all(f'android:id="@+id/{view}' in layout for view in ("scoreValue", "highScoreValue", "ballValue", "playerLabel")),
     "score is wired to live HUD": "mBinding.scoreValue.setText(str)" in main,
     "ball count is wired to live HUD": 'mBinding.ballValue.setText("BALL " + Math.max(0, balls))' in main,
