@@ -21,7 +21,7 @@ The legacy leaderboard read endpoint was checked live and returned existing reco
 
 Important limitations:
 - The endpoint belongs to the upstream Android project and uses its legacy `/dev/ranks/` service; it is not a server operated by this repository.
-- The full-list endpoint returned a response of about 6.1 MB. A `limit=10` query did not reduce the response, so opening the board can be slower on mobile data.
+- The full-list endpoint returned a response of about 6.1 MB. A `limit=10` query did not reduce the response, so opening the board can be slower on mobile data. The compact build parses this response on a background thread and allows up to 45 seconds for the global list and 10 seconds for a single-player lookup.
 - The single-player read endpoint responded successfully. A score POST was deliberately not sent during verification because it would create or change a real shared leaderboard record.
 - The app submits a score and the chosen username to that shared service when the upstream score-upload flow runs. Do not enter sensitive personal information as a username.
 
