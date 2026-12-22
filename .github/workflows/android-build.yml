@@ -57,7 +57,7 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Space-Cadet-Pinball-XP-Lite-1.1.0-ARM64
+          name: Space-Cadet-Pinball-XP-Lite-1.2.0-ARM64
           path: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
             apk-sha256.txt

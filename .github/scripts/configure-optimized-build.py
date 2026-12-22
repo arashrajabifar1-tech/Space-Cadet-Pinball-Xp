@@ -19,8 +19,8 @@ gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
 gradle = replace_once(gradle, "    id 'com.google.gms.google-services'\n", "", "Google Services plugin")
 gradle = replace_once(gradle, '        applicationId "com.fexed.spacecadetpinball"\n',
                       '        applicationId "com.tizandish.spacecadetxp"\n', "application ID")
-gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 2\n", "version code")
-gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.1.0"\n', "version name")
+gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 3\n", "version code")
+gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.0"\n', "version name")
 gradle = replace_once(gradle, "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n",
                       "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n        ndk { abiFilters 'arm64-v8a' }\n",
                       "ARM64 ABI insertion point")
@@ -204,6 +204,133 @@ keep = """
 if "JNI entry points are looked up by name" not in rules:
     rules_file.write_text(rules.rstrip() + "\n" + keep, encoding="utf-8")
 
+
+# Build a compact, live XP-style scoreboard above the game viewport.
+layout_path = root / "app/src/main/res/layout/activity_main.xml"
+layout = layout_path.read_text(encoding="utf-8")
+for view_id in ("missiontxt", "ballstxt", "infotxt", "txtscore"):
+    layout = replace_once(layout, f'android:id="@+id/{view_id}"',
+        f'android:id="@+id/{view_id}\n            android:visibility="gone"', f"hide legacy {view_id}")
+layout = replace_once(layout, 'android:text="@string/left"', 'android:text=""', "hide left-flipper text")
+layout = replace_once(layout, 'android:text="@string/right"', 'android:text=""', "hide right-flipper text")
+hud = """        <LinearLayout
+            android:id="@+id/xpHud"
+            android:layout_width="0dp"
+            android:layout_height="116dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="56dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/xp_hud_frame"
+            android:orientation="horizontal"
+            android:padding="5dp"
+            android:elevation="6dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.25"
+                android:background="@drawable/xp_hud_panel"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:gravity="center_vertical">
+                <TextView android:id="@+id/playerLabel" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="PLAYER 1"
+                    android:textColor="#FF9B86F5" android:textSize="19sp"
+                    android:fontFamily="monospace" android:gravity="start" android:maxLines="1"/>
+                <TextView android:id="@+id/scoreValue" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="000000"
+                    android:textColor="#FF9B86F5" android:textSize="27sp"
+                    android:fontFamily="monospace" android:gravity="start" android:maxLines="1"/>
+                <TextView android:id="@+id/highScoreValue" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="HIGH SCORE 0"
+                    android:textColor="#FF9B86F5" android:textSize="12sp"
+                    android:fontFamily="monospace" android:gravity="start" android:maxLines="1"/>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_marginStart="5dp" android:layout_weight="1"
+                android:background="@drawable/xp_hud_panel" android:orientation="vertical"
+                android:gravity="center" android:padding="5dp">
+                <TextView android:id="@+id/hudTitle" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="3D PINBALL"
+                    android:textColor="#FF9B86F5" android:textSize="18sp"
+                    android:fontFamily="monospace" android:gravity="center" android:maxLines="1"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="SPACE CADET" android:textColor="#FF9B86F5"
+                    android:textSize="15sp" android:fontFamily="monospace"
+                    android:gravity="center" android:maxLines="1"/>
+                <TextView android:id="@+id/ballValue" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="BALL 3"
+                    android:textColor="#FF9B86F5" android:textSize="24sp"
+                    android:fontFamily="monospace" android:gravity="center" android:maxLines="1"/>
+            </LinearLayout>
+        </LinearLayout>
+
+"""
+anchor = '    </androidx.constraintlayout.widget.ConstraintLayout>\n\n    <androidx.constraintlayout.widget.ConstraintLayout\n        android:id="@+id/bottomsheet"'
+layout = replace_once(layout, anchor, hud + anchor, "insert XP HUD")
+layout_path.write_text(layout, encoding="utf-8")
+drawable_dir = root / "app/src/main/res/drawable"
+(drawable_dir / "xp_hud_frame.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF777777"/>
+    <stroke android:width="2dp" android:color="#FFD0D0D0"/>
+    <corners android:radius="2dp"/>
+</shape>
+""", encoding="utf-8")
+(drawable_dir / "xp_hud_panel.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF050505"/>
+    <stroke android:width="2dp" android:color="#FFB7B7B7"/>
+    <corners android:radius="1dp"/>
+</shape>
+""", encoding="utf-8")
+
+activity = activity_path.read_text(encoding="utf-8")
+activity = replace_once(activity,
+    'mBinding.replay.setOnClickListener(view -> {\n            Toast.makeText(getContext(), R.string.restartprompt, Toast.LENGTH_SHORT).show();\n        });',
+    'mBinding.replay.setOnClickListener(view -> {\n            SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_F2);\n            SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_F2);\n            PrefsHelper.setCheatsUsed(false);\n            mBinding.cheatAlert.setVisibility(View.INVISIBLE);\n        });',
+    "make restart button perform a new game")
+activity = replace_once(activity,
+    'if (type == 1) runOnUiThread(() -> mBinding.missiontxt.setText(fstr));\n            else runOnUiThread(() -> mBinding.infotxt.setText(fstr));',
+    '// Legacy native mission/status text is intentionally not shown in the compact XP HUD.',
+    "suppress legacy mission and status text")
+activity = replace_once(activity,
+    'if (type == 1) runOnUiThread(() -> mBinding.missiontxt.setText(""));\n            else runOnUiThread(() -> mBinding.infotxt.setText(""));',
+    '// Legacy native text overlays are intentionally hidden.',
+    "suppress legacy text clearing callbacks")
+activity = replace_once(activity,
+    'String str = "" + score;\n            runOnUiThread(() -> mBinding.txtscore.setText(str));',
+    'String str = String.format(java.util.Locale.US, "%,d", score);\n            runOnUiThread(() -> {\n                mBinding.scoreValue.setText(str);\n                mBinding.highScoreValue.setText(getString(R.string.highscore) + " " + String.format(java.util.Locale.US, "%,d", Math.max(PrefsHelper.getHighScore(), score)));\n            });',
+    "live score and high-score HUD update")
+activity = replace_once(activity,
+    'remainingBalls = balls;\n            if (PrefsHelper.getRemainingBalls()) {\n                String str = getString(R.string.remainingballs, balls);\n                runOnUiThread(() -> mBinding.ballstxt.setText(str));\n            }',
+    'remainingBalls = balls;\n            runOnUiThread(() -> mBinding.ballValue.setText("BALL " + Math.max(0, balls)));',
+    "remaining-ball HUD update")
+activity = replace_once(activity,
+    'private void setBallsText() {\n        if (!PrefsHelper.getRemainingBalls()) {\n            String str = getString(R.string.balls, ballCount);\n            mBinding.ballstxt.setText(str);\n        } else {\n            String str = getString(R.string.remainingballs, remainingBalls);\n            mBinding.ballstxt.setText(str);\n        }\n    }',
+    'private void setBallsText() {\n        mBinding.ballValue.setText("BALL " + Math.max(0, remainingBalls));\n        mBinding.highScoreValue.setText(getString(R.string.highscore) + " " + String.format(java.util.Locale.US, "%,d", PrefsHelper.getHighScore()));\n    }',
+    "initialize XP HUD ball and record values")
+activity = replace_once(activity,
+    'mBinding.ballstxt.setTypeface(ResourcesCompat.getFont(getContext(), R.font.bauhauscheavy));',
+    'mBinding.ballstxt.setTypeface(ResourcesCompat.getFont(getContext(), R.font.bauhauscheavy));\n            mBinding.playerLabel.setTypeface(ResourcesCompat.getFont(getContext(), R.font.bauhauscheavy));\n            mBinding.scoreValue.setTypeface(ResourcesCompat.getFont(getContext(), R.font.bauhauscheavy));\n            mBinding.highScoreValue.setTypeface(ResourcesCompat.getFont(getContext(), R.font.bauhauscheavy));\n            mBinding.hudTitle.setTypeface(ResourcesCompat.getFont(getContext(), R.font.bauhauscheavy));\n            mBinding.ballValue.setTypeface(ResourcesCompat.getFont(getContext(), R.font.bauhauscheavy));',
+    "apply retro font to XP HUD")
+activity = replace_once(activity,
+    'mBinding.ballstxt.setTypeface(Typeface.DEFAULT);',
+    'mBinding.ballstxt.setTypeface(Typeface.DEFAULT);\n            mBinding.playerLabel.setTypeface(Typeface.MONOSPACE);\n            mBinding.scoreValue.setTypeface(Typeface.MONOSPACE);\n            mBinding.highScoreValue.setTypeface(Typeface.MONOSPACE);\n            mBinding.hudTitle.setTypeface(Typeface.MONOSPACE);\n            mBinding.ballValue.setTypeface(Typeface.MONOSPACE);',
+    "fallback font for XP HUD")
+activity_path.write_text(activity, encoding="utf-8")
+
+table_cpp = (root / "SpaceCadetPinball/TPinballTable.cpp").read_text(encoding="utf-8")
+pb_cpp = (root / "SpaceCadetPinball/pb.cpp").read_text(encoding="utf-8")
+if "case 1022:" not in table_cpp or "loader::play_sound(SoundIndex2);" not in table_cpp:
+    raise SystemExit("Original game-over sound dispatch is missing; refusing an unrelated substitute.")
+if "MainTable->LightGroup->Message(29, 1.4f);" not in pb_cpp:
+    raise SystemExit("Original game-over light-show dispatch is missing.")
+
 table_cpp = (root / "SpaceCadetPinball/TPinballTable.cpp").read_text(encoding="utf-8")
 control_cpp = (root / "SpaceCadetPinball/control.cpp").read_text(encoding="utf-8")
 main_activity = (root / "app/src/main/java/com/fexed/spacecadetpinball/MainActivity.java").read_text(encoding="utf-8")
@@ -221,4 +348,4 @@ if "getString(R.string.remainingballs, balls)" not in main_activity:
     raise SystemExit("Android remaining-ball display path is missing")
 
 print("PASS: verified the 3 -> 2 -> 1 remaining-ball display path and native Game Over transition.")
-print("Configured Space Cadet Pinball XP Lite 1.1.0: ARM64 only, green accents, no Firebase telemetry or upstream release polling.")
+print("Configured Space Cadet Pinball XP Lite 1.2.0: XP-style live HUD, original game-over sound/light show, ARM64.")

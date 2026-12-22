@@ -1,10 +1,15 @@
-# Space Cadet Pinball XP Lite — 1.1.0
+# Space Cadet Pinball XP Lite — 1.2.0
 
 A compact, ARM64-focused Android edition of the classic **3D Pinball for Windows – Space Cadet**.
 
 This is a downstream Android project, not a clean-room remake or a claim of ownership over the original game engine or Windows game data. The Android port remains a pinned Git submodule so code lineage, upstream licences, and notices remain traceable.
 
-## Version 1.1.0
+## Version 1.2.0
+
+- Replaces the text-heavy Android overlay with a compact Windows XP-inspired scoreboard: player, live score, saved high score, and remaining ball count.
+- Hides legacy green/status text while retaining settings, pause/resume, and restart controls.
+- Uses the original engine's game-over sound dispatch and light-show sequence rather than layering a substitute sound or second light controller.
+
 
 - Replaces purple/pink Android accent colors with a green palette for Material buttons and custom-font score/HUD text.
 - Enables **Remaining balls** by default on fresh installs, showing **3 → 2 → 1**.
@@ -14,6 +19,10 @@ This is a downstream Android project, not a clean-room remake or a claim of owne
 - Updates the gameplay instructions and credits the downstream reverse-engineering study and Android customization to **Arash Rajabifar**, while retaining original engine and Android-port attributions.
 - Retains the ARM64-only profile, R8 code shrinking, resource shrinking, optional MP3 removal, and original MIDI/WAV game audio.
 - Keeps Firebase Analytics out of the application.
+
+## XP-style scoreboard and game-over sequence
+
+The Android HUD is a live view of native game state, not a static screenshot. Score updates come from the native score callback, the high score is read from local preferences, and the ball counter uses the native remaining-balls callback. The old mission/status text overlays are hidden. The original engine dispatches its game-over WAV through `loader::play_sound(SoundIndex2)` and starts its built-in light show through `LightGroup->Message(29, 1.4f)`; both are checked before building.
 
 ## Gameplay and remaining balls
 
