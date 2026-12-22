@@ -445,8 +445,8 @@ import zlib
 
 # Bump the Android package version only after the 1.2.3 baseline has been applied.
 gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
-gradle = replace_once(gradle, "        versionCode 6\n", "        versionCode 7\n", "1.2.4 version code")
-gradle = replace_once(gradle, '        versionName "1.2.3"\n', '        versionName "1.2.4"\n', "1.2.4 version name")
+gradle = replace_once(gradle, "        versionCode 6\n", "        versionCode 8\n", "1.2.4 version code")
+gradle = replace_once(gradle, '        versionName "1.2.3"\n', '        versionName "1.2.5"\n', "1.2.4 version name")
 (root / "app/build.gradle").write_text(gradle, encoding="utf-8")
 
 # Convert the original 320x222 8-bit splash artwork into an Android PNG drawable.
@@ -556,12 +556,24 @@ pilot = ET.SubElement(hud, "ImageView", {
     ANDROID_NS + "adjustViewBounds": "true",
     ANDROID_NS + "src": "@drawable/pilot_splash",
 })
-panel = ET.SubElement(hud, "LinearLayout", {
+panel = ET.SubElement(hud, "FrameLayout", {
     ANDROID_NS + "layout_width": "0dp",
     ANDROID_NS + "layout_height": "match_parent",
     ANDROID_NS + "layout_marginStart": "6dp",
     ANDROID_NS + "layout_weight": "1",
     ANDROID_NS + "background": "@drawable/xp_hud_panel",
+})
+ET.SubElement(panel, "ImageView", {
+    ANDROID_NS + "layout_width": "match_parent",
+    ANDROID_NS + "layout_height": "match_parent",
+    ANDROID_NS + "src": "@drawable/pilot_splash",
+    ANDROID_NS + "scaleType": "centerCrop",
+    ANDROID_NS + "alpha": "0.38",
+    ANDROID_NS + "contentDescription": "@string/pilot_art_description",
+})
+overlay = ET.SubElement(panel, "LinearLayout", {
+    ANDROID_NS + "layout_width": "match_parent",
+    ANDROID_NS + "layout_height": "match_parent",
     ANDROID_NS + "orientation": "vertical",
     ANDROID_NS + "gravity": "center_vertical",
     ANDROID_NS + "paddingStart": "8dp",
@@ -584,11 +596,11 @@ def hud_text(parent, view_id, value, size, bold=False):
         attrs[ANDROID_NS + "textStyle"] = "bold"
     ET.SubElement(parent, "TextView", attrs)
 
-hud_text(panel, "hudTitle", "SPACE CADET", "12sp", True)
-hud_text(panel, "playerLabel", "PLAYER 1", "13sp", True)
-hud_text(panel, "scoreValue", "000000", "24sp", True)
-hud_text(panel, "highScoreValue", "HIGH SCORE 0", "11sp")
-hud_text(panel, "ballValue", "BALL 3", "15sp", True)
+hud_text(overlay, "hudTitle", "SPACE CADET", "12sp", True)
+hud_text(overlay, "playerLabel", "PLAYER 1", "13sp", True)
+hud_text(overlay, "scoreValue", "000000", "24sp", True)
+hud_text(overlay, "highScoreValue", "HIGH SCORE 0", "11sp")
+hud_text(overlay, "ballValue", "BALL 3", "15sp", True)
 
 # Gameplay starts below the full HUD, rather than underneath it; the touch plane follows the same boundary.
 game_touch_area.set(APP_NS + "layout_constraintTop_toBottomOf", "@+id/xpHud")
@@ -616,7 +628,7 @@ viewport_method = """    private void positionGameViewport() {
         View gameSurface = gameLayout.getChildAt(0);
         if (gameSurface == null) return;
         float density = getResources().getDisplayMetrics().density;
-        int topOffset = Math.round(180f * density);
+        int topOffset = Math.round(156f * density);
         int screenHeight = getResources().getDisplayMetrics().heightPixels;
         int viewportHeight = screenHeight - topOffset;
         if (viewportHeight <= 0) return;
@@ -900,6 +912,10 @@ prune_settings(settings_root)
 for node in settings_root.iter():
     if node_id(node) in ("textView21", "rankingbtn"):
         node.set(ANDROID_NS + "text", "@string/my_scores")
+    if node_id(node) == "gplaytxtv":
+        node.set(ANDROID_NS + "textColor", "#FF2196F3")
+        node.set(ANDROID_NS + "textColorLink", "#FF2196F3")
+        node.set(ANDROID_NS + "autoLink", "web")
 for node in settings_root.iter():
     for value in node.attrib.values():
         for removed_id in remove_settings_ids:
@@ -959,4 +975,4 @@ manifest = manifest_path.read_text(encoding="utf-8")
 manifest = manifest.replace('    <uses-permission android:name="android.permission.INTERNET" />\n', "")
 manifest_path.write_text(manifest, encoding="utf-8")
 
-print("Configured Space Cadet Pinball XP Lite 1.2.4: pilot HUD, lowered game viewport, local My Scores, cheat-free settings, and single-tap restart.")
+print("Configured Space Cadet Pinball XP 1.2.5: image-backed scoreboard, expanded gameplay viewport, blue project link, local My Scores, cheat-free settings, and single-tap restart.")
