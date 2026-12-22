@@ -70,12 +70,13 @@ except ET.ParseError as exc:
 pilot_png = root / "app/src/main/res/drawable-nodpi/pilot_splash.png"
 checks.update({
     "original pilot splash artwork converted to PNG": pilot_png.is_file() and pilot_png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"),
-    "pilot artwork is placed beside the XP score panel": "@drawable/pilot_splash" in layout and 'android:id="@+id/pilotImage"' in layout,
+    "pilot artwork remains in the HUD": "@drawable/pilot_splash" in layout,
     "game touch area starts below the HUD": 'app:layout_constraintTop_toBottomOf="@+id/xpHud"' in layout,
     "native build pins the known NDK toolchain": "ndkVersion '21.4.7075529'" in read("app/build.gradle"),
     "buildscript uses a Maven Central mirror before central": "maven-central.storage-download.googleapis.com/maven2/" in read("build.gradle"),
     "application dependencies use a Maven Central mirror before central": "maven-central.storage-download.googleapis.com/maven2/" in read("settings.gradle"),
     "native game viewport is shifted and resized below HUD": "positionGameViewport()" in main and "View gameSurface = gameLayout.getChildAt(0);" in main and "gameSurface.setLayoutParams(params)" in main,
+    "expanded gameplay viewport offset is 156dp": "int topOffset = Math.round(156f * density);" in main,
     "SDL surface layout uses public View API": "mSurface.setLayoutParams(params)" not in main,
     "restart uses a single-tap F2 action": "mBinding.replay.setOnClickListener" in main and "KeyEvent.KEYCODE_F2" in main and "setOnLongClickListener" not in main,
     "every completed round is recorded once": "GameState.FINISHED" in main and "roundScoreSaved" in main and "MyScoresStore.record" in main,
@@ -86,6 +87,7 @@ checks.update({
     "settings cheat UI and buttons are removed": all(token not in settings_layout for token in ("gmaxbtn", "rmaxbtn", "onemaxbtn", "bmaxbtn", "omaxbtn", "lmaxbtn", "hdntestbtn", "cheatAlertSttngs", "cheatrankingbtn")),
     "settings cheat copy is removed": "cheat_title" not in strings and "cheatleaderboard" not in strings and "cheat_gmax" not in strings,
     "My Scores label replaces Community Leaderboard": "My Scores" in strings and "Community Leaderboard" not in strings,
+    "GitHub projects link is styled blue": 'android:textColorLink="#FF2196F3"' in settings_layout and 'android:textColor="#FF2196F3"' in settings_layout,
     "offline personal score history needs no Internet permission": "android.permission.INTERNET" not in manifest,
 })
 

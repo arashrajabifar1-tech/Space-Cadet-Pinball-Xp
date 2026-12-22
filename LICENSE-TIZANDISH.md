@@ -1,15 +1,15 @@
-# Tizandish Studio — Downstream Project License
+# Tizandish Studio — Exclusive Rights in Original Project Materials
 
-Copyright (c) 2026 Tizandish Studio. All rights reserved for original downstream materials.
+Copyright (c) 2026 Arash Rajabifar and Tizandish Studio. All rights reserved.
 
-This notice applies only to original materials created for this downstream project, including project-specific branding, build configuration, optimization scripts, verification scripts, documentation, and release engineering, to the extent those materials are copyrightable and owned by Tizandish Studio.
+All original downstream materials authored for this edition by Arash Rajabifar and/or Tizandish Studio are reserved to their respective author and studio. This includes original project branding, custom Android interface and integration work, project-specific source files and modifications, build configuration, optimization and verification scripts, documentation, and release engineering, to the extent those materials are copyrightable and owned by them.
 
-Permission is granted to view and use the repository's original downstream materials for personal evaluation. Redistribution, relicensing, or commercial reuse of those downstream materials requires prior written permission from Tizandish Studio.
+No permission is granted to redistribute, relicense, publish modified copies of, or commercially exploit those original downstream materials without prior written permission from Arash Rajabifar or Tizandish Studio.
 
-## Excluded materials
+## Separate third-party materials
 
-This notice does not replace, modify, or restrict any license applying to third-party or upstream source code. Upstream code remains under its respective license, including applicable MIT notices.
+This license applies only to original downstream contributions. It does not claim ownership of, replace, or change any license covering third-party source code, libraries, or game assets. Any retained component remains subject to its applicable license or permission, and mandatory copyright and license notices must be preserved. The applicable notices are recorded in `LICENSES/UPSTREAM-NOTICES.md` and in the corresponding component source.
 
-The game engine, Android port, trademarks, and original game assets (including graphics, sounds, music, fonts, and table data) are not claimed as original works of Tizandish Studio. They remain subject to their respective rights and licenses. The project maintainer reports having obtained permission from the relevant rights holder for the use and distribution of the game assets in this edition; that permission is separate from this downstream project license. Refer to LICENSES/UPSTREAM-NOTICES.md and retain all required notices.
+The project maintainer states that separate permission has been obtained for the use and distribution of the game data in this edition. That permission is distinct from this project-specific license and does not expand the rights granted by any third-party software license.
 
-No ownership of third-party intellectual property is transferred by this document.
+No ownership of third-party intellectual property is transferred or asserted by this document.

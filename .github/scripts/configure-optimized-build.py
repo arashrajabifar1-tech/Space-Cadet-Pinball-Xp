@@ -924,6 +924,10 @@ for item in list(strings_root):
     if name.startswith("cheat_") or name.startswith("cheatleaderboard"):
         strings_root.remove(item)
 labels = {item.get("name"): item for item in strings_root.findall("string")}
+if "credits" in labels:
+    labels["credits"].text = "Reverse-engineering research, native game analysis, Android engineering, interface design, and this edition's development: Arash Rajabifar — Tizandish Studio."
+if "goto_googleplay" in labels:
+    labels["goto_googleplay"].text = "Explore my games and projects on GitHub"
 if "leaderboard" in labels:
     labels["leaderboard"].text = "My Scores"
 else:
