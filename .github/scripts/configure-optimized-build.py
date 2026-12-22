@@ -654,11 +654,9 @@ activity = replace_once(
     "add per-round score history state",
 )
 old_state = """            if (state == GameState.RUNNING) {
-                
             }
 
             if (state == GameState.FINISHED) {
-                
             }"""
 new_state = """            if (state == GameState.RUNNING) {
                 roundStarted = true;
