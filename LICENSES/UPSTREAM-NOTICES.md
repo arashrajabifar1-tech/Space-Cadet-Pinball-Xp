@@ -1,4 +1,4 @@
-# Upstream notices and asset boundaries
+# Upstream notices and asset permissions
 
 ## Android port
 
@@ -14,8 +14,12 @@ https://github.com/k4zmu2a/SpaceCadetPinball
 
 Consult the upstream LICENSE and preserve all notices when redistributing engine code.
 
-## Windows XP game data
+## Original Windows game data
 
-The original game's data files (including graphics, sound, music, fonts, and table data) are not automatically covered by the engine's MIT license. Their copyright and redistribution status must be assessed separately.
+The original game's data files include graphics, sound, music, fonts, and table data. These are distinct from the open-source engine and Android port and are not automatically covered by their source-code licenses.
 
-Do not commit proprietary game data to this public repository or attach it to public releases unless explicit redistribution permission has been obtained. A personal build may use files lawfully obtained by the user, kept outside Git.
+The project maintainer states that permission has been obtained from the relevant rights holder for the use and distribution of these game assets in this edition. This project records that statement; it does not purport to replace the rights holder's permission or expand its scope. Any conditions or limits in the permission must be followed. Keep the permission record available to the maintainer.
+
+## Downstream project materials
+
+Tizandish Studio's original downstream materials are covered by LICENSE-TIZANDISH.md. That notice does not supersede upstream licenses or third-party asset rights.
