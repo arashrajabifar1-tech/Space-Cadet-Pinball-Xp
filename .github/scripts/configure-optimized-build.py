@@ -17,6 +17,7 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
 
 # Remove unused test-only and telemetry dependencies from the shipped app.
 gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
+gradle = replace_once(gradle, "    compileSdk 33\n", "    compileSdk 33\n    ndkVersion '21.4.7075529'\n", "pin the NDK version used by the native Android build")
 gradle = replace_once(gradle, "    id 'com.google.gms.google-services'\n", "", "Google Services plugin")
 gradle = replace_once(gradle, '        applicationId "com.fexed.spacecadetpinball"\n',
                       '        applicationId "com.tizandish.spacecadetxp"\n', "application ID")
