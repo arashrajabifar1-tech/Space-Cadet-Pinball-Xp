@@ -1,4 +1,4 @@
-name: Optimized Android APKs
+name: Space Cadet Pinball XP Lite - ARM64 verification
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout project and Android port
+      - name: Checkout project and pinned Android port
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -30,40 +30,20 @@ jobs:
         with:
           packages: platform-tools platforms;android-33 build-tools;33.0.2 cmake;3.22.1 ndk;23.1.7779620
 
-      - name: Remove optional background music
+      - name: Remove optional MP3 soundtrack
         run: python3 .github/scripts/remove-background-music.py
 
-      - name: Configure ARM64 optimized Release
+      - name: Configure compact ARM64 edition
         run: python3 .github/scripts/configure-optimized-build.py arm64
 
-      - name: Build ARM64 optimized APK
+      - name: Build optimized release APK
         working-directory: vendor/android-port
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon clean assembleRelease
-          mkdir -p ../../dist
-          cp app/build/outputs/apk/release/app-release.apk ../../dist/SpaceCadet-Reborn-arm64.apk
 
-      - name: Verify ARM64 APK contents
-        run: python3 .github/scripts/verify-apk.py dist/SpaceCadet-Reborn-arm64.apk arm64
+      - name: Verify APK structure and essential game assets
+        run: python3 .github/scripts/verify-apk.py vendor/android-port/app/build/outputs/apk/release/app-release.apk arm64
 
-      - name: Configure Universal optimized Release
-        run: python3 .github/scripts/configure-optimized-build.py universal
-
-      - name: Build Universal optimized APK
-        working-directory: vendor/android-port
-        run: |
-          ./gradlew --no-daemon clean assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../../dist/SpaceCadet-Reborn-universal.apk
-
-      - name: Verify Universal APK contents
-        run: python3 .github/scripts/verify-apk.py dist/SpaceCadet-Reborn-universal.apk universal
-
-      - name: Upload optimized APKs
-        uses: actions/upload-artifact@v4
-        with:
-          name: spacecadet-reborn-optimized-release
-          path: dist/*.apk
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
+      - name: Report build size
+        run: du -h vendor/android-port/app/build/outputs/apk/release/app-release.apk
