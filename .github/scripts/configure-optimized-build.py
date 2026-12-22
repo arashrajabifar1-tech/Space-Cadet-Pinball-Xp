@@ -978,3 +978,565 @@ manifest = manifest.replace('    <uses-permission android:name="android.permissi
 manifest_path.write_text(manifest, encoding="utf-8")
 
 print("Configured Space Cadet Pinball XP 1.2.5: image-backed scoreboard, expanded gameplay viewport, blue project link, local My Scores, cheat-free settings, and single-tap restart.")
+
+
+# Space Cadet Pinball XP 1.2.6: two settings, complete local score entry, and the user's exact pilot artwork.
+import shutil
+
+# Upgrade the package while keeping the downstream Android application ID stable.
+gradle_path = root / "app/build.gradle"
+gradle = gradle_path.read_text(encoding="utf-8")
+gradle = replace_once(gradle, "        versionCode 8\n", "        versionCode 9\n", "1.2.6 version code")
+gradle = replace_once(gradle, '        versionName "1.2.5"\n', '        versionName "1.2.6"\n', "1.2.6 version name")
+gradle_path.write_text(gradle, encoding="utf-8")
+
+# Use the pilot/spacecraft panel cropped directly from the image supplied by the user.
+source_art = Path("artwork/hud_pilot.webp")
+if not source_art.is_file():
+    raise SystemExit("The user's original pilot artwork is missing from artwork/hud_pilot.webp.")
+hud_art = root / "app/src/main/res/drawable-nodpi/hud_pilot.webp"
+hud_art.parent.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(source_art, hud_art)
+if hud_art.read_bytes()[:4] != b"RIFF" or hud_art.read_bytes()[8:12] != b"WEBP":
+    raise SystemExit("The supplied pilot artwork is not a valid WebP image.")
+
+# Replace the generated splash/placeholder image with the user's original pilot artwork.
+layout_path = root / "app/src/main/res/layout/activity_main.xml"
+layout_tree = ET.parse(layout_path)
+layout_root = layout_tree.getroot()
+pilot_node = next((node for node in layout_root.iter() if node_id(node) == "pilotImage"), None)
+if pilot_node is not None:
+    for parent in layout_root.iter():
+        if pilot_node in list(parent):
+            parent.remove(pilot_node)
+            break
+background_images = [
+    node for node in layout_root.iter()
+    if node.tag.split("}")[-1] == "ImageView"
+    and node.get(ANDROID_NS + "src") == "@drawable/pilot_splash"
+]
+if not background_images:
+    raise SystemExit("The XP scoreboard image layer was not found.")
+for image_node in background_images:
+    image_node.set(ANDROID_NS + "src", "@drawable/hud_pilot")
+    image_node.set(ANDROID_NS + "scaleType", "centerCrop")
+    image_node.set(ANDROID_NS + "alpha", "0.52")
+for node in layout_root.iter():
+    if node_id(node) in ("bottomsheet", "bottomPlunger", "tilt_left", "tilt_right", "tilt_bottom"):
+        node.set(ANDROID_NS + "visibility", "gone")
+layout_tree.write(layout_path, encoding="utf-8", xml_declaration=True)
+
+# The two visible Settings controls are Sound (global on/off) and Full screen.
+settings_layout_path = root / "app/src/main/res/layout/activity_settings.xml"
+settings_layout = """<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="20dp"
+        tools:context=".Settings">
+
+        <TextView
+            android:id="@+id/textView16"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/Settings"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/soundLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="@string/sound"
+            android:textSize="17sp"
+            app:layout_constraintBottom_toBottomOf="@+id/soundSwitch"
+            app:layout_constraintEnd_toStartOf="@+id/soundSwitch"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/soundSwitch" />
+
+        <Switch
+            android:id="@+id/soundSwitch"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/textView16" />
+
+        <TextView
+            android:id="@+id/fullScreenLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="@string/full_screen"
+            android:textSize="17sp"
+            app:layout_constraintBottom_toBottomOf="@+id/fullscreenSwitch"
+            app:layout_constraintEnd_toStartOf="@+id/fullscreenSwitch"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/fullscreenSwitch" />
+
+        <Switch
+            android:id="@+id/fullscreenSwitch"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/soundSwitch" />
+
+        <View
+            android:id="@+id/settingsDivider"
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:background="?android:attr/listDivider"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/fullscreenSwitch" />
+
+        <TextView
+            android:id="@+id/textView21"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/my_scores"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/settingsDivider" />
+
+        <Button
+            android:id="@+id/rankingbtn"
+            style="@style/Widget.AppCompat.Button.Colored"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/my_scores"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/textView21" />
+
+        <TextView
+            android:id="@+id/textView3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/username"
+            android:textSize="17sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/rankingbtn" />
+
+        <EditText
+            android:id="@+id/inpttxtusername"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="16dp"
+            android:hint="@string/username"
+            android:inputType="textPersonName"
+            android:maxLength="28"
+            app:layout_constraintBottom_toBottomOf="@+id/textView3"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@+id/textView3"
+            app:layout_constraintTop_toTopOf="@+id/textView3" />
+
+        <TextView
+            android:id="@+id/textView2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/highscore"
+            android:textSize="17sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/inpttxtusername" />
+
+        <TextView
+            android:id="@+id/highscoretxtv"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toBottomOf="@+id/textView2"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@+id/textView2"
+            app:layout_constraintTop_toTopOf="@+id/textView2" />
+
+        <TextView
+            android:id="@+id/textView17"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/current_ver"
+            android:textSize="15sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/textView2" />
+
+        <TextView
+            android:id="@+id/verstxtv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            app:layout_constraintBottom_toBottomOf="@+id/textView17"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/textView17" />
+
+        <TextView
+            android:id="@+id/gplaytxtv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/goto_googleplay"
+            android:textColor="#FF2196F3"
+            android:textColorLink="#FF2196F3"
+            android:textSize="16sp"
+            android:clickable="true"
+            android:focusable="true"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/textView17" />
+
+        <TextView
+            android:id="@+id/githubtxtv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/gplaytxtv" />
+
+        <TextView
+            android:id="@+id/textView18"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="@string/infos"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/gplaytxtv" />
+
+        <TextView
+            android:id="@+id/creditsText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="20dp"
+            android:text="@string/credits"
+            android:textSize="14sp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/textView18" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</ScrollView>
+"""
+settings_layout_path.write_text(settings_layout, encoding="utf-8")
+ET.parse(settings_layout_path)
+
+# Keep legacy preferences readable for upgrades, but present only the new two-option API.
+prefs_path = root / "app/src/main/java/com/fexed/spacecadetpinball/PrefsHelper.java"
+prefs = prefs_path.read_text(encoding="utf-8")
+prefs = replace_once(
+    prefs,
+    '    private static final String KEY_MUSIC = "music";\n',
+    '    private static final String KEY_MUSIC = "music";\n'
+    '    private static final String KEY_SOUND = "sound";\n'
+    '    private static final String KEY_FULLSCREEN = "fullscreen";\n',
+    "new sound and full-screen preference keys",
+)
+new_pref_methods = """
+    public static boolean getSound() {
+        return prefs.getBoolean(KEY_SOUND, prefs.getBoolean(KEY_MUSIC, true));
+    }
+
+    public static void setSound(boolean value) {
+        prefs.edit().putBoolean(KEY_SOUND, value).apply();
+    }
+
+    public static boolean getFullScreen() {
+        return prefs.getBoolean(KEY_FULLSCREEN, prefs.getBoolean(KEY_FULLSCREENPLUNGER, false));
+    }
+
+    public static void setFullScreen(boolean value) {
+        prefs.edit().putBoolean(KEY_FULLSCREEN, value).apply();
+    }
+"""
+closing = prefs.rfind("\n}")
+if closing < 0:
+    raise SystemExit("Could not find the end of PrefsHelper.java.")
+prefs = prefs[:closing] + "\n" + new_pref_methods + prefs[closing:]
+prefs_path.write_text(prefs, encoding="utf-8")
+
+# Replace the previous multi-option settings controller with a minimal, safe implementation.
+settings_path = root / "app/src/main/java/com/fexed/spacecadetpinball/Settings.java"
+settings_source = """package com.fexed.spacecadetpinball;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+
+import com.fexed.spacecadetpinball.databinding.ActivitySettingsBinding;
+
+import java.util.Locale;
+
+public class Settings extends AppCompatActivity {
+    private ActivitySettingsBinding mBinding;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        mBinding = ActivitySettingsBinding.inflate(getLayoutInflater());
+        setContentView(mBinding.getRoot());
+
+        mBinding.soundSwitch.setChecked(PrefsHelper.getSound());
+        mBinding.soundSwitch.setOnCheckedChangeListener(
+                (button, enabled) -> PrefsHelper.setSound(enabled));
+
+        mBinding.fullscreenSwitch.setChecked(PrefsHelper.getFullScreen());
+        mBinding.fullscreenSwitch.setOnCheckedChangeListener(
+                (button, enabled) -> PrefsHelper.setFullScreen(enabled));
+
+        mBinding.inpttxtusername.setText(PrefsHelper.getUsername("Player 1"));
+        mBinding.inpttxtusername.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                PrefsHelper.setUsername(s == null ? "Player 1" : s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) { }
+        });
+
+        mBinding.highscoretxtv.setText(
+                String.format(Locale.US, "%,d", PrefsHelper.getHighScore()));
+        mBinding.verstxtv.setText(BuildConfig.VERSION_NAME);
+
+        mBinding.gplaytxtv.setText(R.string.goto_googleplay);
+        mBinding.gplaytxtv.setTextColor(0xFF2196F3);
+        mBinding.gplaytxtv.setOnClickListener(v -> {
+            Intent browser = new Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://github.com/arashrajabifar1-tech"));
+            startActivity(browser);
+        });
+        mBinding.githubtxtv.setVisibility(View.GONE);
+
+        mBinding.rankingbtn.setOnClickListener(v ->
+                startActivity(new Intent(this, LeaderboardActivity.class)));
+    }
+}
+"""
+settings_path.write_text(settings_source, encoding="utf-8")
+
+# Mute/unmute the native game audio and music with one Sound switch.
+main_path = root / "app/src/main/java/com/fexed/spacecadetpinball/MainActivity.java"
+activity = main_path.read_text(encoding="utf-8")
+activity = replace_once(
+    activity,
+    "import android.annotation.SuppressLint;\n",
+    "import android.annotation.SuppressLint;\nimport android.app.AlertDialog;\nimport android.text.InputFilter;\nimport android.widget.EditText;\n",
+    "score-name dialog imports",
+)
+activity = activity.replace("PrefsHelper.getMusic()", "PrefsHelper.getSound()")
+activity = activity.replace(
+    "setVolume(PrefsHelper.getVolume());",
+    "setVolume(PrefsHelper.getSound() ? 100 : 0);",
+)
+activity = activity.replace(
+    "PrefsHelper.getVolume()/(float) 100",
+    "(PrefsHelper.getSound() ? 1f : 0f)",
+)
+activity = activity.replace(
+    "PrefsHelper.getVolume() / (float) 100",
+    "(PrefsHelper.getSound() ? 1f : 0f)",
+)
+old_fullscreen = """    private void setFullscreen() {
+        int ui_Options = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        getWindow().getDecorView().setSystemUiVisibility(ui_Options);
+    }"""
+new_fullscreen = """    private void setFullscreen() {
+        if (PrefsHelper.getFullScreen()) {
+            int uiOptions = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+            getWindow().getDecorView().setSystemUiVisibility(uiOptions);
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        }
+    }"""
+activity = replace_once(activity, old_fullscreen, new_fullscreen, "make Full screen switch control system bars")
+
+old_plunger_callback = """        public void onBallInPlungerChanged(boolean isBallInPlunger) {
+            if (PrefsHelper.getFullScreenPlunger()) {
+                runOnUiThread(() -> mBinding.plunger.setVisibility(isBallInPlunger ? View.VISIBLE : View.INVISIBLE));
+                if (isBallInPlunger) {
+                    plungerTimer = new Handler(Looper.getMainLooper());
+                    plungerTimer.postDelayed(() -> runOnUiThread(() -> {
+                        if (PrefsHelper.getPlungerPopup()) {
+                            Toast.makeText(getContext(), R.string.plungerhint, Toast.LENGTH_LONG).show();
+                        }
+                        mBinding.plunger.setVisibility(View.VISIBLE);
+                    }), 3000);
+                } else {
+                    if (plungerTimer != null) {
+                        plungerTimer.removeCallbacksAndMessages(null);
+                        plungerTimer = null;
+                    }
+                }
+            } else {
+                runOnUiThread(() -> bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED));
+            }
+        }"""
+new_plunger_callback = """        public void onBallInPlungerChanged(boolean isBallInPlunger) {
+            runOnUiThread(() -> mBinding.plunger.setVisibility(
+                    isBallInPlunger ? View.VISIBLE : View.INVISIBLE));
+            if (!isBallInPlunger && plungerTimer != null) {
+                plungerTimer.removeCallbacksAndMessages(null);
+                plungerTimer = null;
+            }
+        }"""
+activity = replace_once(activity, old_plunger_callback, new_plunger_callback, "remove bottom plunger and popup behavior")
+
+old_configure_plunger = """    private void configurePlunger() {
+        if (PrefsHelper.getShouldShowBottomPlunger()) {
+            PrefsHelper.setShouldShowBottomPlunger(false);
+            bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            mBinding.plunger.setVisibility(View.INVISIBLE);
+        }
+    }"""
+new_configure_plunger = """    private void configurePlunger() {
+        if (bottomSheetBehavior != null) {
+            bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
+        }
+        mBinding.bottomsheet.setVisibility(View.GONE);
+        mBinding.bottomPlunger.setVisibility(View.GONE);
+        mBinding.plunger.setVisibility(View.INVISIBLE);
+    }"""
+activity = replace_once(activity, old_configure_plunger, new_configure_plunger, "keep every bottom overlay hidden")
+
+# Replace the automatic silent save with a one-time name-entry dialog after Game Over.
+old_round_fields = """    private int currentScore = 0;
+    private boolean roundStarted = false;
+    private boolean roundScoreSaved = false;
+"""
+if old_round_fields not in activity:
+    raise SystemExit("The 1.2.5 per-round score fields were not found.")
+old_state_block = """            if (state == GameState.RUNNING) {
+                roundStarted = true;
+                roundScoreSaved = false;
+                currentScore = 0;
+            }
+
+            if (state == GameState.FINISHED && roundStarted && !roundScoreSaved) {
+                roundScoreSaved = true;
+                final int finishedScore = currentScore;
+                String playerName = PrefsHelper.getUsername("Player 1");
+                if (playerName == null || playerName.trim().isEmpty()) playerName = "Player 1";
+                final String finishedPlayerName = playerName.trim();
+                runOnUiThread(() -> MyScoresStore.record(MainActivity.this, finishedPlayerName, finishedScore));
+            }"""
+new_state_block = """            if (state == GameState.RUNNING && !roundStarted) {
+                roundStarted = true;
+                roundScoreSaved = false;
+                currentScore = 0;
+            }
+
+            if (state == GameState.FINISHED && roundStarted && !roundScoreSaved) {
+                roundScoreSaved = true;
+                roundStarted = false;
+                final int finishedScore = Math.max(0, currentScore);
+                runOnUiThread(() -> showScoreNameDialog(finishedScore));
+            }"""
+activity = replace_once(activity, old_state_block, new_state_block, "ask for a player name after each completed game")
+dialog_methods = """    private void showScoreNameDialog(final int score) {
+        final EditText nameInput = new EditText(this);
+        nameInput.setSingleLine(true);
+        nameInput.setHint(R.string.username);
+        nameInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(28)});
+        String previousName = PrefsHelper.getUsername("Player 1");
+        if (previousName != null) nameInput.setText(previousName);
+        nameInput.setSelection(nameInput.getText().length());
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.score_dialog_title)
+                .setMessage(getString(R.string.score_dialog_message, score))
+                .setView(nameInput)
+                .setCancelable(false)
+                .setPositiveButton(android.R.string.ok,
+                        (dialog, which) -> saveCompletedScore(score, nameInput.getText().toString()))
+                .setNegativeButton(android.R.string.cancel,
+                        (dialog, which) -> saveCompletedScore(score, PrefsHelper.getUsername("Player 1")))
+                .show();
+    }
+
+    private void saveCompletedScore(int score, String rawName) {
+        String playerName = rawName == null ? "" : rawName.trim();
+        if (playerName.isEmpty()) playerName = "Player 1";
+        if (playerName.length() > 28) playerName = playerName.substring(0, 28);
+        PrefsHelper.setUsername(playerName);
+        MyScoresStore.record(this, playerName, Math.max(0, score));
+        if (mBinding != null) mBinding.playerLabel.setText(playerName);
+    }
+
+"""
+activity = replace_once(
+    activity,
+    "    private native void initNative(String dataPath);\n",
+    dialog_methods + "    private native void initNative(String dataPath);\n",
+    "insert the Game Over score-name dialog",
+)
+main_path.write_text(activity, encoding="utf-8")
+
+# Set the score dialog and new settings labels; retire obsolete option labels from resources.
+strings_path = root / "app/src/main/res/values/strings.xml"
+strings_tree = ET.parse(strings_path)
+strings_root = strings_tree.getroot()
+remove_names = {
+    "tiltbuttons", "customfonts", "plungerpopup", "remainingballssettings",
+    "volume", "fullscreenplunger", "music", "plungerhint",
+}
+for item in list(strings_root):
+    if item.get("name", "") in remove_names:
+        strings_root.remove(item)
+labels = {item.get("name"): item for item in strings_root.findall("string")}
+def set_string(name, value):
+    if name in labels:
+        labels[name].text = value
+    else:
+        labels[name] = ET.SubElement(strings_root, "string", {"name": name})
+        labels[name].text = value
+
+set_string("leaderboard", "My Scores")
+set_string("my_scores", "My Scores")
+set_string("sound", "Sound")
+set_string("full_screen", "Full screen")
+set_string("score_dialog_title", "Game over")
+set_string("score_dialog_message", "Your score: %1$d\\nEnter your name to save this result.")
+set_string("no_scores_yet", "No scores saved yet. Finish a game and your results will appear here.")
+set_string("credits", "Reverse-engineering research, native game analysis, Android engineering, interface design, and development: Arash Rajabifar / Tizandish Studio.")
+set_string("goto_googleplay", "Explore my games and projects on GitHub")
+if "onlyhigherthan" in labels:
+    labels["onlyhigherthan"].set("formatted", "false")
+strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
+
+print("Configured Space Cadet Pinball XP 1.2.6: Sound and Full screen only, no bottom overlay, user-supplied pilot artwork, and a name prompt for every saved score.")
