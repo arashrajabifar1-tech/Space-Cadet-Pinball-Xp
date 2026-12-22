@@ -1,14 +1,15 @@
-# Space Cadet Pinball XP Lite — 1.2.3
+# Space Cadet Pinball XP Lite — 1.2.4
 
 A compact, ARM64-focused Android edition of the classic **3D Pinball for Windows – Space Cadet**.
 
 This is a downstream Android project, not a clean-room remake or a claim of ownership over the original game engine or Windows game data. The Android port remains a pinned Git submodule so code lineage, upstream licences, and notices remain traceable.
 
-## Version 1.2.3
+## Version 1.2.4
 
-- Replaces the text-heavy Android overlay with a compact Windows XP-inspired scoreboard: player, live score, saved high score, and remaining ball count.
-- Hides legacy green/status text and optional tilt labels; only settings, pause/resume, and restart controls remain visible.
-- Uses the original engine's game-over sound dispatch and light-show sequence rather than layering a substitute sound or second light controller.
+- Replaces the text-heavy Android overlay with an XP-style scoreboard showing the selected player, live score, saved high score, and remaining balls, alongside the original pilot artwork.
+- Moves the native game viewport below a dedicated HUD strip and keeps the gameplay touch region aligned below the scoreboard.
+- Replaces the online and cheat leaderboards with a local My Scores history that saves every completed game with its player name and timestamp. Removes cheat controls and cheat descriptions from Settings.
+- Makes Restart begin a new game immediately on a single tap, while preserving the original native game-over sound dispatch and light-show sequence.
 
 
 - Replaces purple/pink Android accent colors with a green palette for Material buttons and custom-font score/HUD text.
@@ -22,7 +23,7 @@ This is a downstream Android project, not a clean-room remake or a claim of owne
 
 ## XP-style scoreboard and game-over sequence
 
-The Android HUD is a live view of native game state, not a static screenshot. Score updates come from the native score callback, the high score is read from local preferences, and the ball counter uses the native remaining-balls callback. The old mission/status text overlays are hidden. The original engine dispatches its game-over WAV through `loader::play_sound(SoundIndex2)` and starts its built-in light show through `LightGroup->Message(29, 1.4f)`; both are checked before building.
+The Android HUD is a live view of native game state, not a static screenshot. Score updates come from the native score callback, the high score is read from local preferences, and the ball counter uses the native remaining-balls callback. The pilot artwork and XP score panel sit in a dedicated top strip; the native game viewport and touch area begin underneath it. The old mission/status text overlays are hidden. The original engine dispatches its game-over WAV through `loader::play_sound(SoundIndex2)` and starts its built-in light show through `LightGroup->Message(29, 1.4f)`; both are checked before building.
 
 ## Gameplay and remaining balls
 
@@ -30,11 +31,9 @@ The upstream engine starts with three balls. When a ball drains, its native Ball
 
 A source-level regression check runs before compilation. GitHub Actions then builds the APK and checks ZIP integrity, essential game data, native ARM64 libraries, retained sound effects, and absence of optional MP3 and Firebase code.
 
-## Online leaderboard
+## My Scores
 
-The **Community Leaderboard** is retained. It uses the legacy /dev/ranks/ service owned by the upstream Android project, not a server operated by this repository. The full-list endpoint was previously observed to return about 6.1 MB and did not honor the tested limit=10 parameter; parsing is performed off the UI thread with bounded request timeouts.
-
-The app may submit a score and the chosen username to that shared service. Avoid using sensitive personal information as a username. A score-upload POST is excluded from automated verification because it would create or change a real shared record.
+The former Community Leaderboard and cheat leaderboard have been replaced with **My Scores**. Each completed game is saved on the device with the player name selected in Settings, the final score, and the date/time. The history is sorted by score and keeps the 100 most recent completed games. Changing the player name does not rewrite older records. Scores remain private to this installation and are not uploaded to an online service.
 
 ## Build locally
 
@@ -52,7 +51,7 @@ The APK is written to:
 
     vendor/android-port/app/build/outputs/apk/release/app-release.apk
 
-GitHub Actions uploads the APK and SHA-256 checksum as a 30-day workflow artifact. This is separate from a permanent GitHub Release.
+GitHub Actions uploads the APK and SHA-256 checksum as a workflow artifact and publishes the installable APK as a public GitHub Release asset.
 
 ## Size and packaging
 

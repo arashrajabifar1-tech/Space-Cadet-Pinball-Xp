@@ -8,7 +8,7 @@ on:
     branches: [ main ]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -57,9 +57,26 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Space-Cadet-Pinball-XP-Lite-1.2.3-ARM64
+          name: Space-Cadet-Pinball-XP-Lite-1.2.4-ARM64
           path: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
             apk-sha256.txt
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish public Android release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2.4
+          name: Space Cadet Pinball XP Lite 1.2.4 (ARM64)
+          body: |
+            Android ARM64 release with the pilot artwork beside the XP scoreboard,
+            a lowered gameplay viewport, local My Scores history, clean Settings,
+            and single-tap restart.
+          files: |
+            vendor/android-port/app/build/outputs/apk/release/app-release.apk
+            apk-sha256.txt
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false

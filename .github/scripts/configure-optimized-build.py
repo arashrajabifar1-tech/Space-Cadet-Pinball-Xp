@@ -418,3 +418,511 @@ activity = replace_once(activity, old_orientation, new_orientation, "keep legacy
 activity_path.write_text(activity, encoding="utf-8")
 
 print("Configured Space Cadet Pinball XP Lite 1.2.3: validated XML, clean top controls, live XP HUD, original game-over sound/light show.")
+
+
+# --- Version 1.2.4: personal score history, clean settings, and a standard viewport ---
+import binascii
+import re
+import struct
+import zlib
+
+# Bump the Android package version only after the 1.2.3 baseline has been applied.
+gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
+gradle = replace_once(gradle, "        versionCode 6\n", "        versionCode 7\n", "1.2.4 version code")
+gradle = replace_once(gradle, '        versionName "1.2.3"\n', '        versionName "1.2.4"\n', "1.2.4 version name")
+(root / "app/build.gradle").write_text(gradle, encoding="utf-8")
+
+# Convert the original 320x222 8-bit splash artwork into an Android PNG drawable.
+def bmp_to_png(source: Path, destination: Path) -> None:
+    data = source.read_bytes()
+    if data[:2] != b"BM" or len(data) < 54:
+        raise SystemExit("The original Space Cadet splash bitmap is missing or invalid.")
+    pixel_offset = struct.unpack_from("<I", data, 10)[0]
+    dib_size = struct.unpack_from("<I", data, 14)[0]
+    width = struct.unpack_from("<i", data, 18)[0]
+    raw_height = struct.unpack_from("<i", data, 22)[0]
+    planes = struct.unpack_from("<H", data, 26)[0]
+    bits = struct.unpack_from("<H", data, 28)[0]
+    compression = struct.unpack_from("<I", data, 30)[0]
+    colors_used = struct.unpack_from("<I", data, 46)[0]
+    height = abs(raw_height)
+    if width <= 0 or height <= 0 or planes != 1 or compression != 0 or bits not in (8, 24, 32):
+        raise SystemExit(f"Unsupported splash bitmap format: {width}x{height}, {bits}-bit, compression={compression}")
+    stride = ((width * bits + 31) // 32) * 4
+    if pixel_offset + stride * height > len(data):
+        raise SystemExit("The original splash bitmap pixel data is truncated.")
+    palette = []
+    if bits == 8:
+        palette_count = colors_used or 256
+        palette_start = 14 + dib_size
+        if palette_start + palette_count * 4 > pixel_offset:
+            raise SystemExit("The original splash bitmap palette is invalid.")
+        for index in range(palette_count):
+            blue, green, red, _reserved = struct.unpack_from("<BBBB", data, palette_start + index * 4)
+            palette.append((red, green, blue, 255))
+    raw = bytearray()
+    for y in range(height):
+        source_y = y if raw_height < 0 else height - 1 - y
+        row_start = pixel_offset + source_y * stride
+        raw.append(0)
+        for x in range(width):
+            p = row_start + x * (bits // 8)
+            if bits == 8:
+                palette_index = data[p]
+                if palette_index >= len(palette):
+                    raise SystemExit("The original splash bitmap references an invalid palette entry.")
+                red, green, blue, alpha = palette[palette_index]
+            elif bits == 24:
+                blue, green, red = data[p:p + 3]
+                alpha = 255
+            else:
+                blue, green, red, alpha = data[p:p + 4]
+                if alpha == 0:
+                    alpha = 255
+            raw.extend((red, green, blue, alpha))
+
+    def png_chunk(kind: bytes, payload: bytes) -> bytes:
+        body = kind + payload
+        return struct.pack(">I", len(payload)) + body + struct.pack(">I", binascii.crc32(body) & 0xFFFFFFFF)
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + png_chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+        + png_chunk(b"IDAT", zlib.compress(bytes(raw), 9))
+        + png_chunk(b"IEND", b"")
+    )
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(png)
+
+pilot_source = root / "SpaceCadetPinball/splash_bitmap.bmp"
+pilot_drawable = root / "app/src/main/res/drawable-nodpi/pilot_splash.png"
+bmp_to_png(pilot_source, pilot_drawable)
+
+# Replace the HUD's placeholder panels with the original pilot artwork beside the live score panel.
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+APP_NS = "{http://schemas.android.com/apk/res-auto}"
+ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+ET.register_namespace("app", "http://schemas.android.com/apk/res-auto")
+ET.register_namespace("tools", "http://schemas.android.com/tools")
+
+def node_id(node):
+    return node.get(ANDROID_NS + "id", "").split("/")[-1]
+
+layout_tree = ET.parse(layout_path)
+layout_root = layout_tree.getroot()
+hud = next((node for node in layout_root.iter() if node_id(node) == "xpHud"), None)
+game_touch_area = next((node for node in layout_root.iter() if node_id(node) == "linearLayout"), None)
+if hud is None or game_touch_area is None:
+    raise SystemExit("The XP HUD or gameplay touch area is missing; refusing a layout rewrite.")
+for child in list(hud):
+    hud.remove(child)
+hud.attrib.update({
+    ANDROID_NS + "layout_width": "0dp",
+    ANDROID_NS + "layout_height": "116dp",
+    ANDROID_NS + "layout_marginStart": "8dp",
+    ANDROID_NS + "layout_marginTop": "56dp",
+    ANDROID_NS + "layout_marginEnd": "8dp",
+    ANDROID_NS + "background": "@drawable/xp_hud_frame",
+    ANDROID_NS + "orientation": "horizontal",
+    ANDROID_NS + "padding": "5dp",
+    ANDROID_NS + "elevation": "6dp",
+    APP_NS + "layout_constraintEnd_toEndOf": "parent",
+    APP_NS + "layout_constraintStart_toStartOf": "parent",
+    APP_NS + "layout_constraintTop_toTopOf": "parent",
+})
+pilot = ET.SubElement(hud, "ImageView", {
+    ANDROID_NS + "id": "@+id/pilotImage",
+    ANDROID_NS + "layout_width": "108dp",
+    ANDROID_NS + "layout_height": "match_parent",
+    ANDROID_NS + "contentDescription": "@string/pilot_art_description",
+    ANDROID_NS + "scaleType": "fitCenter",
+    ANDROID_NS + "adjustViewBounds": "true",
+    ANDROID_NS + "src": "@drawable/pilot_splash",
+})
+panel = ET.SubElement(hud, "LinearLayout", {
+    ANDROID_NS + "layout_width": "0dp",
+    ANDROID_NS + "layout_height": "match_parent",
+    ANDROID_NS + "layout_marginStart": "6dp",
+    ANDROID_NS + "layout_weight": "1",
+    ANDROID_NS + "background": "@drawable/xp_hud_panel",
+    ANDROID_NS + "orientation": "vertical",
+    ANDROID_NS + "gravity": "center_vertical",
+    ANDROID_NS + "paddingStart": "8dp",
+    ANDROID_NS + "paddingEnd": "6dp",
+})
+def hud_text(parent, view_id, value, size, bold=False):
+    attrs = {
+        ANDROID_NS + "id": "@+id/" + view_id,
+        ANDROID_NS + "layout_width": "match_parent",
+        ANDROID_NS + "layout_height": "wrap_content",
+        ANDROID_NS + "text": value,
+        ANDROID_NS + "textColor": "#FF8DFF9A",
+        ANDROID_NS + "textSize": size,
+        ANDROID_NS + "fontFamily": "monospace",
+        ANDROID_NS + "gravity": "start",
+        ANDROID_NS + "maxLines": "1",
+        ANDROID_NS + "ellipsize": "end",
+    }
+    if bold:
+        attrs[ANDROID_NS + "textStyle"] = "bold"
+    ET.SubElement(parent, "TextView", attrs)
+
+hud_text(panel, "hudTitle", "SPACE CADET", "12sp", True)
+hud_text(panel, "playerLabel", "PLAYER 1", "13sp", True)
+hud_text(panel, "scoreValue", "000000", "24sp", True)
+hud_text(panel, "highScoreValue", "HIGH SCORE 0", "11sp")
+hud_text(panel, "ballValue", "BALL 3", "15sp", True)
+
+# Gameplay starts below the full HUD, rather than underneath it; the touch plane follows the same boundary.
+game_touch_area.set(APP_NS + "layout_constraintTop_toBottomOf", "@+id/xpHud")
+for node in list(layout_root.iter()):
+    if node_id(node) == "playpause":
+        node.set(APP_NS + "layout_constraintTop_toTopOf", "parent")
+        node.set(APP_NS + "layout_constraintStart_toEndOf", "@+id/replay")
+    if node_id(node) == "cheatAlert":
+        parent = next((p for p in layout_root.iter() if node in list(p)), None)
+        if parent is not None:
+            parent.remove(node)
+layout_tree.write(layout_path, encoding="utf-8", xml_declaration=True)
+
+# The scoreboard occupies its own top strip; reduce the SDL surface and shift it below the HUD.
+activity = activity_path.read_text(encoding="utf-8")
+activity = replace_once(
+    activity,
+    "super.onCreate(savedInstanceState);\n",
+    "super.onCreate(savedInstanceState);\n        positionGameViewport();\n",
+    "position the native game viewport on activity creation",
+)
+viewport_method = """    private void positionGameViewport() {
+        if (mSurface == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        int topOffset = Math.round(180f * density);
+        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+        int viewportHeight = screenHeight - topOffset;
+        if (viewportHeight <= 0) return;
+        RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, viewportHeight);
+        params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        params.topMargin = topOffset;
+        mSurface.setLayoutParams(params);
+    }
+
+"""
+activity = replace_once(activity, "    private void copyAssets(File filesDir) {", viewport_method + "    private void copyAssets(File filesDir) {",
+                         "insert standard native game viewport sizing")
+activity = replace_once(
+    activity,
+    "super.onConfigurationChanged(newConfig);\n",
+    "super.onConfigurationChanged(newConfig);\n        positionGameViewport();\n",
+    "keep native game viewport aligned after rotation",
+)
+
+# A single tap on Restart sends the original F2 new-game key immediately. No long press or prompt.
+old_long_press = """        mBinding.replay.setOnLongClickListener(view -> {
+            SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_F2);
+            SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_F2);
+            PrefsHelper.setCheatsUsed(false);
+            mBinding.cheatAlert.setVisibility(View.INVISIBLE);
+            return true;
+        });
+
+"""
+activity = replace_once(activity, old_long_press, "", "remove restart long-press handler")
+old_restart_click = """        mBinding.replay.setOnClickListener(view -> {
+            SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_F2);
+            SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_F2);
+            PrefsHelper.setCheatsUsed(false);
+            mBinding.cheatAlert.setVisibility(View.INVISIBLE);
+        });"""
+new_restart_click = """        mBinding.replay.setOnClickListener(view -> {
+            if (!isPlaying) {
+                isPlaying = true;
+                resumeNativeThread();
+                if (player != null && !player.isPlaying()) player.start();
+                mBinding.playpause.setImageDrawable(getContext().getResources().getDrawable(R.drawable.pause));
+            }
+            SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_F2);
+            SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_F2);
+        });"""
+activity = replace_once(activity, old_restart_click, new_restart_click, "make restart a single-tap new game")
+
+# Save every completed game's score with the name selected for that game, not only new personal records.
+activity = replace_once(
+    activity,
+    "    private boolean isPlaying = true;\n",
+    "    private boolean isPlaying = true;\n    private int currentScore = 0;\n    private boolean roundStarted = false;\n    private boolean roundScoreSaved = false;\n",
+    "add per-round score history state",
+)
+old_state = """            if (state == GameState.RUNNING) {
+                
+            }
+
+            if (state == GameState.FINISHED) {
+                
+            }"""
+new_state = """            if (state == GameState.RUNNING) {
+                roundStarted = true;
+                roundScoreSaved = false;
+                currentScore = 0;
+            }
+
+            if (state == GameState.FINISHED && roundStarted && !roundScoreSaved) {
+                roundScoreSaved = true;
+                final int finishedScore = currentScore;
+                String playerName = PrefsHelper.getUsername("Player 1");
+                if (playerName == null || playerName.trim().isEmpty()) playerName = "Player 1";
+                final String finishedPlayerName = playerName.trim();
+                runOnUiThread(() -> MyScoresStore.record(MainActivity.this, finishedPlayerName, finishedScore));
+            }"""
+activity = replace_once(activity, old_state, new_state, "record score once when the native game finishes")
+activity = replace_once(
+    activity,
+    'String str = String.format(java.util.Locale.US, "%,d", score);\n',
+    'currentScore = Math.max(0, score);\n            String str = String.format(java.util.Locale.US, "%,d", score);\n',
+    "track live score for the completed-game history",
+)
+activity = replace_once(
+    activity,
+    'mBinding.ballValue.setText("BALL " + Math.max(0, remainingBalls));\n',
+    'mBinding.ballValue.setText("BALL " + Math.max(0, remainingBalls));\n        mBinding.playerLabel.setText(PrefsHelper.getUsername("Player 1"));\n',
+    "show the currently selected player name in the HUD",
+)
+activity = replace_once(
+    activity,
+    '            runOnUiThread(() -> mBinding.cheatAlert.setVisibility(View.VISIBLE));\n',
+    "",
+    "remove the obsolete cheat warning overlay",
+)
+activity_path.write_text(activity, encoding="utf-8")
+
+# Store a bounded local history; names are snapshotted for each completed game.
+scores_store_path = root / "app/src/main/java/com/fexed/spacecadetpinball/MyScoresStore.java"
+scores_store_path.write_text("""package com.fexed.spacecadetpinball;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+public final class MyScoresStore {
+    private static final String PREFS_NAME = "com.tizandish.spacecadetxp";
+    private static final String KEY_HISTORY = "my_scores_history_v1";
+    private static final int MAX_ENTRIES = 100;
+
+    private MyScoresStore() { }
+
+    public static synchronized void record(Context context, String playerName, int score) {
+        if (context == null) return;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        JSONArray previous;
+        try {
+            previous = new JSONArray(prefs.getString(KEY_HISTORY, "[]"));
+        } catch (JSONException ignored) {
+            previous = new JSONArray();
+        }
+
+        String safeName = playerName == null ? "" : playerName.trim();
+        if (safeName.isEmpty()) safeName = "Player 1";
+        if (safeName.length() > 28) safeName = safeName.substring(0, 28);
+
+        JSONArray updated = new JSONArray();
+        JSONObject entry = new JSONObject();
+        try {
+            entry.put("name", safeName);
+            entry.put("score", Math.max(0, score));
+            entry.put("time", System.currentTimeMillis());
+            updated.put(entry);
+            for (int i = 0; i < previous.length() && updated.length() < MAX_ENTRIES; i++) {
+                JSONObject old = previous.optJSONObject(i);
+                if (old != null) updated.put(old);
+            }
+            prefs.edit().putString(KEY_HISTORY, updated.toString()).apply();
+        } catch (JSONException ignored) {
+            // Keep the existing history intact if an entry cannot be encoded.
+        }
+    }
+
+    public static synchronized List<LeaderboardElement> load(Context context) {
+        ArrayList<LeaderboardElement> result = new ArrayList<>();
+        if (context == null) return result;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        try {
+            JSONArray history = new JSONArray(prefs.getString(KEY_HISTORY, "[]"));
+            for (int i = 0; i < history.length(); i++) {
+                JSONObject item = history.optJSONObject(i);
+                if (item == null) continue;
+                String name = item.optString("name", "Player 1");
+                int score = Math.max(0, item.optInt("score", 0));
+                Date date = new Date(Math.max(0L, item.optLong("time", 0L)));
+                result.add(new LeaderboardElement(name, "local-score-" + i, date, score, 0));
+            }
+        } catch (JSONException ignored) {
+            // An empty history is presented as an empty state by My Scores.
+        }
+        return result;
+    }
+}
+""", encoding="utf-8")
+
+# The former leaderboard screen now displays only this device's saved results.
+leaderboard_path = root / "app/src/main/java/com/fexed/spacecadetpinball/LeaderboardActivity.java"
+leaderboard_path.write_text("""package com.fexed.spacecadetpinball;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import android.os.Bundle;
+import android.view.View;
+
+import com.fexed.spacecadetpinball.databinding.ActivityLeaderboardBinding;
+
+import java.util.List;
+import java.util.Objects;
+
+public class LeaderboardActivity extends AppCompatActivity {
+    private ActivityLeaderboardBinding mBinding;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Objects.requireNonNull(getSupportActionBar()).hide();
+        mBinding = ActivityLeaderboardBinding.inflate(getLayoutInflater());
+        setContentView(mBinding.getRoot());
+        mBinding.list.setLayoutManager(new LinearLayoutManager(this));
+        mBinding.titletextview.setText(R.string.my_scores);
+        mBinding.rankingdisclaimer.setVisibility(View.GONE);
+        mBinding.prevpagebtn.setVisibility(View.GONE);
+        mBinding.nextpagebtn.setVisibility(View.GONE);
+        mBinding.gotopagebtn.setVisibility(View.GONE);
+        mBinding.currpagetxt.setVisibility(View.GONE);
+        mBinding.currpositiontxt.setVisibility(View.GONE);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        List<LeaderboardElement> scores = MyScoresStore.load(this);
+        if (scores.isEmpty()) {
+            mBinding.rankingdisclaimer.setText(R.string.no_scores_yet);
+            mBinding.rankingdisclaimer.setVisibility(View.VISIBLE);
+        } else {
+            mBinding.rankingdisclaimer.setVisibility(View.GONE);
+        }
+        mBinding.list.setAdapter(new LeaderboardAdapter(scores, false, false, 0));
+    }
+}
+""", encoding="utf-8")
+
+# Keep the old native high-score guard, but remove every online score submission.
+highscore_path = root / "app/src/main/java/com/fexed/spacecadetpinball/HighScoreHandler.java"
+highscore_path.write_text("""package com.fexed.spacecadetpinball;
+
+import android.content.Context;
+
+public final class HighScoreHandler {
+    private HighScoreHandler() { }
+
+    static boolean postHighScore(Context context, int score) {
+        if (PrefsHelper.getCheatsUsed()) return false;
+        int oldScore = PrefsHelper.getHighScore();
+        if (score <= oldScore) return false;
+        PrefsHelper.setHighScore(score);
+        return true;
+    }
+}
+""", encoding="utf-8")
+
+settings_path = root / "app/src/main/java/com/fexed/spacecadetpinball/Settings.java"
+settings = settings_path.read_text(encoding="utf-8")
+settings = settings.replace(
+    """        if (PrefsHelper.getUsername(null) != null) {
+            HighScoreHandler.postScore(getApplicationContext(), false);
+        }
+
+""", "")
+# Remove all exposed cheat entry points from Settings.java.
+for button_id in ("gmaxbtn", "rmaxbtn", "onemaxbtn", "bmaxbtn", "omaxbtn", "lmaxbtn", "hdntestbtn", "cheatrankingbtn"):
+    pattern = r"\n\s*mBinding\." + re.escape(button_id) + r"\.setOnClickListener\(v -> \{.*?\n\s*\}\);\n"
+    settings, count = re.subn(pattern, "\n", settings, count=1, flags=re.S)
+    if count != 1:
+        raise SystemExit(f"Expected one settings action for {button_id}; found {count}.")
+settings, count = re.subn(
+    r"\n\s*if \(PrefsHelper\.getCheatsUsed\(\)\) \{.*?\n\s*\}\s*else\s*\{.*?\n\s*\}\n",
+    "\n",
+    settings,
+    count=1,
+    flags=re.S,
+)
+if count != 1:
+    raise SystemExit("Could not safely remove the settings cheat status block.")
+settings = settings.replace("            LeaderboardActivity.isCheatRanking = false;\n", "")
+settings_path.write_text(settings, encoding="utf-8")
+
+# Remove cheat UI, copy, warning, and hidden challenge controls from Settings.
+settings_layout_path = root / "app/src/main/res/layout/activity_settings.xml"
+settings_tree = ET.parse(settings_layout_path)
+settings_root = settings_tree.getroot()
+remove_settings_ids = {
+    "textView6", "textView7", "cheatindicatorlbl", "cheatAlertSttngs",
+    "cheats", "cheatrankingbtn", "resetuid", "divider3",
+}
+def prune_settings(node):
+    for child in list(node):
+        if node_id(child) in remove_settings_ids:
+            node.remove(child)
+        else:
+            prune_settings(child)
+prune_settings(settings_root)
+for node in settings_root.iter():
+    if node_id(node) in ("textView21", "rankingbtn"):
+        node.set(ANDROID_NS + "text", "@string/my_scores")
+for node in settings_root.iter():
+    for value in node.attrib.values():
+        for removed_id in remove_settings_ids:
+            if "@+id/" + removed_id in value or "@id/" + removed_id in value:
+                raise SystemExit(f"Settings layout still references deleted view {removed_id}.")
+settings_tree.write(settings_layout_path, encoding="utf-8", xml_declaration=True)
+
+# Remove the unused main-screen cheat alert view.
+main_layout_tree = ET.parse(layout_path)
+main_layout_root = main_layout_tree.getroot()
+for parent in list(main_layout_root.iter()):
+    for child in list(parent):
+        if node_id(child) == "cheatAlert":
+            parent.remove(child)
+main_layout_tree.write(layout_path, encoding="utf-8", xml_declaration=True)
+
+# Rename the score screen and remove obsolete cheat copy from the shipped resources.
+strings_tree = ET.parse(strings_path)
+strings_root = strings_tree.getroot()
+for item in list(strings_root):
+    name = item.get("name", "")
+    if name.startswith("cheat_") or name.startswith("cheatleaderboard"):
+        strings_root.remove(item)
+labels = {item.get("name"): item for item in strings_root.findall("string")}
+if "leaderboard" in labels:
+    labels["leaderboard"].text = "My Scores"
+else:
+    ET.SubElement(strings_root, "string", {"name": "leaderboard"}).text = "My Scores"
+for name, value in (
+    ("my_scores", "My Scores"),
+    ("no_scores_yet", "No scores saved yet. Finish a game and your score will appear here."),
+    ("pilot_art_description", "Space Cadet pilot artwork"),
+):
+    if name not in labels:
+        ET.SubElement(strings_root, "string", {"name": name}).text = value
+strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
+
+# No Internet permission is required for a private on-device score history.
+manifest_path = root / "app/src/main/AndroidManifest.xml"
+manifest = manifest_path.read_text(encoding="utf-8")
+manifest = manifest.replace('    <uses-permission android:name="android.permission.INTERNET" />\n', "")
+manifest_path.write_text(manifest, encoding="utf-8")
+
+print("Configured Space Cadet Pinball XP Lite 1.2.4: pilot HUD, lowered game viewport, local My Scores, cheat-free settings, and single-tap restart.")

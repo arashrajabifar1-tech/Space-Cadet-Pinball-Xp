@@ -51,6 +51,38 @@ checks = {
 
 }
 
+
+# 1.2.4 regression coverage: original-art HUD, viewport, local score history, and one-tap restart.
+scores_store = read("app/src/main/java/com/fexed/spacecadetpinball/MyScoresStore.java")
+leaderboard_activity = read("app/src/main/java/com/fexed/spacecadetpinball/LeaderboardActivity.java")
+high_score_handler = read("app/src/main/java/com/fexed/spacecadetpinball/HighScoreHandler.java")
+settings_layout = read("app/src/main/res/layout/activity_settings.xml")
+manifest = read("app/src/main/AndroidManifest.xml")
+try:
+    ET.fromstring(settings_layout)
+    ET.fromstring(read("app/src/main/res/values/strings.xml"))
+    ET.fromstring(manifest)
+except ET.ParseError as exc:
+    raise SystemExit(f"FAIL: generated settings/resources/manifest XML is invalid: {exc}") from exc
+
+pilot_png = root / "app/src/main/res/drawable-nodpi/pilot_splash.png"
+checks.update({
+    "original pilot splash artwork converted to PNG": pilot_png.is_file() and pilot_png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"),
+    "pilot artwork is placed beside the XP score panel": "@drawable/pilot_splash" in layout and 'android:id="@+id/pilotImage"' in layout,
+    "game touch area starts below the HUD": 'app:layout_constraintTop_toBottomOf="@+id/xpHud"' in layout,
+    "native game viewport is shifted and resized below HUD": "positionGameViewport()" in main and "mSurface.setLayoutParams(params)" in main,
+    "restart uses a single-tap F2 action": "mBinding.replay.setOnClickListener" in main and "KeyEvent.KEYCODE_F2" in main and "setOnLongClickListener" not in main,
+    "every completed round is recorded once": "GameState.FINISHED" in main and "roundScoreSaved" in main and "MyScoresStore.record" in main,
+    "local score history stores player names and timestamps": '"name"' in scores_store and '"score"' in scores_store and '"time"' in scores_store,
+    "My Scores screen reads local history": "MyScoresStore.load(this)" in leaderboard_activity and "HighScoreHandler.getRanking" not in leaderboard_activity,
+    "score storage is bounded": "MAX_ENTRIES = 100" in scores_store,
+    "no leaderboard POST or external score service remains": "execute-api" not in high_score_handler and "Request.Method.POST" not in high_score_handler,
+    "settings cheat UI and buttons are removed": all(token not in settings_layout for token in ("gmaxbtn", "rmaxbtn", "onemaxbtn", "bmaxbtn", "omaxbtn", "lmaxbtn", "hdntestbtn", "cheatAlertSttngs", "cheatrankingbtn")),
+    "settings cheat copy is removed": "cheat_title" not in strings and "cheatleaderboard" not in strings and "cheat_gmax" not in strings,
+    "My Scores label replaces Community Leaderboard": "My Scores" in strings and "Community Leaderboard" not in strings,
+    "offline personal score history needs no Internet permission": "android.permission.INTERNET" not in manifest,
+})
+
 failed = [name for name, passed in checks.items() if not passed]
 if failed:
     raise SystemExit("FAIL: " + "; ".join(failed))
