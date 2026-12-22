@@ -1,4 +1,4 @@
-name: Space Cadet Pinball XP Lite - ARM64 verification
+name: Space Cadet Pinball XP Lite - ARM64 build
 
 on:
   workflow_dispatch:
@@ -45,5 +45,18 @@ jobs:
       - name: Verify APK structure and essential game assets
         run: python3 .github/scripts/verify-apk.py vendor/android-port/app/build/outputs/apk/release/app-release.apk arm64
 
-      - name: Report build size
-        run: du -h vendor/android-port/app/build/outputs/apk/release/app-release.apk
+      - name: Report APK size and checksum
+        run: |
+          APK=vendor/android-port/app/build/outputs/apk/release/app-release.apk
+          du -h "$APK"
+          sha256sum "$APK" | tee apk-sha256.txt
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Space-Cadet-Pinball-XP-Lite-1.0.0-ARM64
+          path: |
+            vendor/android-port/app/build/outputs/apk/release/app-release.apk
+            apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 30
