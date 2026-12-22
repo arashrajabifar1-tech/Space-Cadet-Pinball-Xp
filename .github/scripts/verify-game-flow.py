@@ -17,7 +17,7 @@ layout = read("app/src/main/res/layout/activity_main.xml")
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 try:
     layout_root = ET.fromstring(layout)
-    strings_root = ET.fromstring(strings)
+    strings_root = ET.fromstring(read("app/src/main/res/values/strings.xml"))
 except ET.ParseError as exc:
     raise SystemExit(f"FAIL: Android layout/resources are not valid XML: {exc}") from exc
 table_source = read("SpaceCadetPinball/TPinballTable.cpp")
