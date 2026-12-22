@@ -66,4 +66,4 @@ if countdown != [2, 1, 0] or not game_over:
 
 print(f"PASS: {len(checks)}/{len(checks)} source checks")
 print("PASS: remaining-ball countdown 3 -> 2 -> 1, then Game Over")
-print("PASS: live XP HUD wiring and original game-over sound/light sequence")
+print("PASS: live XP HUD wiring, clean controls, and original game-over sound/light sequence")

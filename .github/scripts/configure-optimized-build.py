@@ -19,8 +19,8 @@ gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
 gradle = replace_once(gradle, "    id 'com.google.gms.google-services'\n", "", "Google Services plugin")
 gradle = replace_once(gradle, '        applicationId "com.fexed.spacecadetpinball"\n',
                       '        applicationId "com.tizandish.spacecadetxp"\n', "application ID")
-gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 3\n", "version code")
-gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.0"\n', "version name")
+gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 4\n", "version code")
+gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.1"\n', "version name")
 gradle = replace_once(gradle, "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n",
                       "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n        ndk { abiFilters 'arm64-v8a' }\n",
                       "ARM64 ABI insertion point")
@@ -348,4 +348,74 @@ if "getString(R.string.remainingballs, balls)" not in main_activity:
     raise SystemExit("Android remaining-ball display path is missing")
 
 print("PASS: verified the 3 -> 2 -> 1 remaining-ball display path and native Game Over transition.")
-print("Configured Space Cadet Pinball XP Lite 1.2.0: XP-style live HUD, original game-over sound/light show, ARM64.")
+
+# Keep all three visible controls in a clean top row, outside the scoreboard.
+layout = replace_once(
+    layout,
+    'app:layout_constraintStart_toStartOf="@+id/replay"',
+    'app:layout_constraintStart_toEndOf="@+id/replay"',
+    "move pause beside restart",
+)
+layout = replace_once(
+    layout,
+    'app:layout_constraintTop_toBottomOf="@+id/replay"',
+    'app:layout_constraintTop_toTopOf="parent"',
+    "align pause with top controls",
+)
+layout = replace_once(
+    layout,
+    'android:id="@+id/cheatAlert"',
+    'android:id="@+id/cheatAlert"\n            android:visibility="gone"',
+    "hide legacy cheat text alert",
+)
+layout_path.write_text(layout, encoding="utf-8")
+
+# Hide optional tilt buttons so the only visible controls are restart, pause, and settings.
+activity = activity_path.read_text(encoding="utf-8")
+old_tilt = """    private void setTiltButtons() {
+        if (PrefsHelper.getTiltButtons()) {
+            mBinding.tiltLeft.setVisibility(View.VISIBLE);
+            mBinding.tiltRight.setVisibility(View.VISIBLE);
+            mBinding.tiltBottom.setVisibility(View.VISIBLE);
+        } else {
+            mBinding.tiltLeft.setVisibility(View.GONE);
+            mBinding.tiltRight.setVisibility(View.GONE);
+            mBinding.tiltBottom.setVisibility(View.GONE);
+        }
+    }"""
+new_tilt = """    private void setTiltButtons() {
+        mBinding.tiltLeft.setVisibility(View.GONE);
+        mBinding.tiltRight.setVisibility(View.GONE);
+        mBinding.tiltBottom.setVisibility(View.GONE);
+    }"""
+activity = replace_once(activity, old_tilt, new_tilt, "hide optional tilt buttons")
+
+# Do not let the old text widgets reappear after an orientation change.
+old_orientation = """    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+
+        if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            mBinding.infotxt.setVisibility(View.GONE);
+            mBinding.missiontxt.setVisibility(View.GONE);
+            mBinding.txtscore.setVisibility(View.GONE);
+            mBinding.ballstxt.setVisibility(View.GONE);
+        } else {
+            mBinding.infotxt.setVisibility(View.VISIBLE);
+            mBinding.missiontxt.setVisibility(View.VISIBLE);
+            mBinding.txtscore.setVisibility(View.VISIBLE);
+            mBinding.ballstxt.setVisibility(View.VISIBLE);
+        }
+    }"""
+new_orientation = """    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        mBinding.infotxt.setVisibility(View.GONE);
+        mBinding.missiontxt.setVisibility(View.GONE);
+        mBinding.txtscore.setVisibility(View.GONE);
+        mBinding.ballstxt.setVisibility(View.GONE);
+    }"""
+activity = replace_once(activity, old_orientation, new_orientation, "keep legacy overlays hidden after rotation")
+activity_path.write_text(activity, encoding="utf-8")
+
+print("Configured Space Cadet Pinball XP Lite 1.2.1: clean top controls, live XP HUD, original game-over sound/light show.")
