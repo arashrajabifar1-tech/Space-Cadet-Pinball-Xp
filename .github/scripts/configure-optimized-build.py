@@ -594,7 +594,10 @@ activity = replace_once(
     "position the native game viewport on activity creation",
 )
 viewport_method = """    private void positionGameViewport() {
-        if (mSurface == null) return;
+        ViewGroup gameLayout = mLayout;
+        if (gameLayout == null || gameLayout.getChildCount() == 0) return;
+        View gameSurface = gameLayout.getChildAt(0);
+        if (gameSurface == null) return;
         float density = getResources().getDisplayMetrics().density;
         int topOffset = Math.round(180f * density);
         int screenHeight = getResources().getDisplayMetrics().heightPixels;
@@ -604,7 +607,7 @@ viewport_method = """    private void positionGameViewport() {
                 ViewGroup.LayoutParams.MATCH_PARENT, viewportHeight);
         params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
         params.topMargin = topOffset;
-        mSurface.setLayoutParams(params);
+        gameSurface.setLayoutParams(params);
     }
 
 """
@@ -916,6 +919,18 @@ for name, value in (
     if name not in labels:
         ET.SubElement(strings_root, "string", {"name": name}).text = value
 strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
+
+# Remove cheat descriptions from every shipped locale, not only the default English strings.
+for locale_name in ("values-it", "values-ru", "values-zh-rTW"):
+    locale_strings_path = root / "app/src/main/res" / locale_name / "strings.xml"
+    if locale_strings_path.exists():
+        locale_tree = ET.parse(locale_strings_path)
+        locale_root = locale_tree.getroot()
+        for item in list(locale_root):
+            resource_name = item.get("name", "")
+            if resource_name.startswith("cheat_") or resource_name.startswith("cheatleaderboard"):
+                locale_root.remove(item)
+        locale_tree.write(locale_strings_path, encoding="utf-8", xml_declaration=True)
 
 # No Internet permission is required for a private on-device score history.
 manifest_path = root / "app/src/main/AndroidManifest.xml"
