@@ -1,58 +1,64 @@
-# Space Cadet Pinball XP Lite
+# Space Cadet Pinball XP Lite — 1.1.0
 
 A compact, ARM64-focused Android edition of the classic **3D Pinball for Windows – Space Cadet**.
 
-This repository is a standalone downstream Android project, not a GitHub fork of the upstream repository. It keeps the Android port as a pinned Git submodule so the code lineage, licenses, and upstream notices remain auditable. The project does **not** claim to be a clean-room remake or the original owner of the game engine or Windows game data.
+This is a downstream Android project, not a clean-room remake or a claim of ownership over the original game engine or Windows game data. The Android port remains a pinned Git submodule so code lineage, upstream licences, and notices remain traceable.
 
-## What this edition changes
+## Version 1.1.0
 
-- Keeps the original Space Cadet table, game logic, collision/physics code, MIDI theme, and sound effects.
-- Targets ARM64 devices only for a smaller phone-focused APK.
-- Removes the optional 21 MB MP3 soundtrack while retaining the original MIDI music and WAV effects.
-- Removes Firebase Analytics and its Google Services build plugin; no gameplay telemetry SDK is packaged.
-- Removes automatic polling of the upstream developer's GitHub releases.
-- Retains the online community leaderboard, local high scores, touch controls, plunger controls, and tilt controls.
-- Uses its own Android application ID: `com.tizandish.spacecadetxp`.
-- Adds a distinct launcher name and credits the compact Android integration to Tizandish Studio while preserving upstream authorship notices.
+- Replaces purple/pink Android accent colors with a green palette for Material buttons and custom-font score/HUD text.
+- Enables **Remaining balls** by default on fresh installs, showing **3 → 2 → 1**.
+- Preserves the upstream native ball-drain and Game Over logic; the final ball is handled by the original engine.
+- Changes the top “other apps” link to [Arash Rajabifar’s GitHub profile](https://github.com/arashrajabifar1-tech).
+- Removes the in-app other-version link and disables automatic polling of upstream releases.
+- Updates the gameplay instructions and credits the downstream reverse-engineering study and Android customization to **Arash Rajabifar**, while retaining original engine and Android-port attributions.
+- Retains the ARM64-only profile, R8 code shrinking, resource shrinking, optional MP3 removal, and original MIDI/WAV game audio.
+- Keeps Firebase Analytics out of the application.
 
-## Online leaderboard status
+## Gameplay and remaining balls
 
-The legacy leaderboard read endpoint was checked live and returned existing records. The app's leaderboard is therefore retained and labelled as a **Community Leaderboard**.
+The upstream engine starts with three balls. When a ball drains, its native BallDrainControl path decreases the count. The Android build enables the existing remaining-balls preference by default, so the HUD reports remaining lives instead of the ordinal ball number. The native final-ball condition and Game Over transition are preserved rather than rewritten.
 
-Important limitations:
-- The endpoint belongs to the upstream Android project and uses its legacy `/dev/ranks/` service; it is not a server operated by this repository.
-- The full-list endpoint returned a response of about 6.1 MB. A `limit=10` query did not reduce the response, so opening the board can be slower on mobile data. The compact build parses this response on a background thread and allows up to 45 seconds for the global list and 10 seconds for a single-player lookup.
-- The single-player read endpoint responded successfully. A score POST was deliberately not sent during verification because it would create or change a real shared leaderboard record.
-- The app submits a score and the chosen username to that shared service when the upstream score-upload flow runs. Do not enter sensitive personal information as a username.
+A source-level regression check runs before compilation. GitHub Actions then builds the APK and checks ZIP integrity, essential game data, native ARM64 libraries, retained sound effects, and absence of optional MP3 and Firebase code.
+
+## Online leaderboard
+
+The **Community Leaderboard** is retained. It uses the legacy /dev/ranks/ service owned by the upstream Android project, not a server operated by this repository. The full-list endpoint was previously observed to return about 6.1 MB and did not honor the tested limit=10 parameter; parsing is performed off the UI thread with bounded request timeouts.
+
+The app may submit a score and the chosen username to that shared service. Avoid using sensitive personal information as a username. A score-upload POST is excluded from automated verification because it would create or change a real shared record.
 
 ## Build locally
 
 Requirements: Java 17, Android SDK, CMake 3.22.1, and Android NDK 23.1.7779620.
 
-```bash
-git clone --recurse-submodules https://github.com/arashrajabifar1-tech/Space-Cadet-Pinball-Xp.git
-cd Space-Cadet-Pinball-Xp
-python3 .github/scripts/remove-background-music.py
-python3 .github/scripts/configure-optimized-build.py arm64
-cd vendor/android-port
-./gradlew --no-daemon clean assembleRelease
-```
+    git clone --recurse-submodules https://github.com/arashrajabifar1-tech/Space-Cadet-Pinball-Xp.git
+    cd Space-Cadet-Pinball-Xp
+    python3 .github/scripts/remove-background-music.py
+    python3 .github/scripts/configure-optimized-build.py arm64
+    python3 .github/scripts/verify-game-flow.py
+    cd vendor/android-port
+    ./gradlew --no-daemon clean assembleRelease
 
 The APK is written to:
 
-`vendor/android-port/app/build/outputs/apk/release/app-release.apk`
+    vendor/android-port/app/build/outputs/apk/release/app-release.apk
 
-GitHub Actions builds and structurally verifies the APK, but does not publish a downloadable binary artifact. The Android submodule contains Windows game data whose redistribution rights are separate from the open-source engine/port licenses. A public binary release should wait until the data can be supplied by each player from a lawfully owned copy or otherwise cleared for redistribution.
+GitHub Actions uploads the APK and SHA-256 checksum as a 30-day workflow artifact. This is separate from a permanent GitHub Release.
+
+## Size and packaging
+
+The repository avoids duplicating the Android port by storing it as a pinned submodule. The APK is a different deliverable from the Windows EXE: Android needs ARM64 native libraries and Android runtime integration in addition to game data. The build already removes the optional 21 MB MP3, targets only arm64-v8a, and enables code/resource shrinking. The Windows EXE's approximately 1.40 MB size is not a realistic APK target; essential game data, native libraries, and sound effects are not removed just to force an artificial size match.
 
 ## Upstream code and attribution
 
 - Reverse-engineered game engine: [k4zmu2a/SpaceCadetPinball](https://github.com/k4zmu2a/SpaceCadetPinball)
 - Original Android port: [iscle/SpaceCadetPinball](https://github.com/iscle/SpaceCadetPinball)
-- Android port lineage used by this project: [fexed/Pinball-on-Android](https://github.com/fexed/Pinball-on-Android)
-- Current pinned Android submodule: `vendor/android-port`
+- Android port lineage: [fexed/Pinball-on-Android](https://github.com/fexed/Pinball-on-Android)
+- Downstream reverse-engineering study, Android customization, compact build profile, and verification integration: **Arash Rajabifar**
+- Current pinned submodule: vendor/android-port
 
-Keep the upstream MIT license and all copyright notices intact. The original Windows game graphics, fonts, music, sound effects, and table data are not automatically covered by those source-code licenses. See [LICENSES/UPSTREAM-NOTICES.md](LICENSES/UPSTREAM-NOTICES.md).
+The original engine's reverse-engineering credit and upstream copyright notices remain intact. Keep the upstream MIT licence and notices. Original Windows game graphics, fonts, music, sound effects, and table data are not automatically covered by those source-code licences. See LICENSES/UPSTREAM-NOTICES.md and LICENSE-TIZANDISH.md.
 
 ## Project identity
 
-This repository owns the downstream Android build configuration, compact profile, branding, verification scripts, and release engineering. It does not claim authorship of the original game, reverse-engineered engine, or upstream Android port.
+This repository owns its downstream Android build configuration, branding, optimization and verification scripts, documentation, and release engineering. It does not claim authorship of the original game, original reverse-engineered engine, or upstream Android port.

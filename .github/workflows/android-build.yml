@@ -36,6 +36,9 @@ jobs:
       - name: Configure compact ARM64 edition
         run: python3 .github/scripts/configure-optimized-build.py arm64
 
+      - name: Verify customized game flow and UI settings
+        run: python3 .github/scripts/verify-game-flow.py
+
       - name: Build optimized release APK
         working-directory: vendor/android-port
         run: |
@@ -54,7 +57,7 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Space-Cadet-Pinball-XP-Lite-1.0.0-ARM64
+          name: Space-Cadet-Pinball-XP-Lite-1.1.0-ARM64
           path: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
             apk-sha256.txt

@@ -19,8 +19,8 @@ gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
 gradle = replace_once(gradle, "    id 'com.google.gms.google-services'\n", "", "Google Services plugin")
 gradle = replace_once(gradle, '        applicationId "com.fexed.spacecadetpinball"\n',
                       '        applicationId "com.tizandish.spacecadetxp"\n', "application ID")
-gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 1\n", "version code")
-gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.0.0"\n', "version name")
+gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 2\n", "version code")
+gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.1.0"\n', "version name")
 gradle = replace_once(gradle, "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n",
                       "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n        ndk { abiFilters 'arm64-v8a' }\n",
                       "ARM64 ABI insertion point")
@@ -125,6 +125,8 @@ score_path.write_text(score, encoding="utf-8")
 # This release uses the repository's own source of truth; polling the upstream author's releases is obsolete.
 settings_path = root / "app/src/main/java/com/fexed/spacecadetpinball/Settings.java"
 settings = settings_path.read_text(encoding="utf-8")
+settings = replace_once(settings, "        mBinding.gplaytxtv.setOnClickListener(v -> {\n            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(\"https://play.google.com/store/apps/dev?id=6687966458279653723\"));\n            startActivity(browserIntent);\n        });\n        mBinding.githubtxtv.setOnClickListener(v -> {\n            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(\"https://github.com/fexed/Pinball-on-Android/releases/latest\"));\n            startActivity(browserIntent);\n        });", "        mBinding.gplaytxtv.setOnClickListener(v -> {\n            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(\"https://github.com/arashrajabifar1-tech\"));\n            startActivity(browserIntent);\n        });\n        mBinding.githubtxtv.setVisibility(View.GONE);", "legacy external links")
+settings = replace_once(settings, "        setContentView(view);\n", "        setContentView(view);\n        mBinding.githubtxtv.setVisibility(View.GONE);\n", "obsolete game-version link visibility")
 settings = replace_once(settings, "        checkLatestRelease();\n", "", "upstream update-check call")
 method_marker = "    public void checkLatestRelease() {"
 if settings.count(method_marker) != 1 or not settings.rstrip().endswith("}"):
@@ -149,7 +151,39 @@ strings = strings.replace(
 strings = strings.replace(
     'hred="https://github.com/fexed/Pinball-on-Android/releases"',
     'hred="https://github.com/arashrajabifar1-tech/Space-Cadet-Pinball-Xp"')
+strings = replace_once(strings,
+    "<string name=\"goto_googleplay\"><u><a hred=\"https://github.com/arashrajabifar1-tech/Space-Cadet-Pinball-Xp\">Check out my other apps!</a></u></string>",
+    "<string name=\"goto_googleplay\">Discover my other projects on GitHub</string>",
+    "GitHub profile link label")
+strings = replace_once(strings,
+    "<string name=\"goto_github\"><u><a hred=\"https://github.com/arashrajabifar1-tech/Space-Cadet-Pinball-Xp\">Check out the latest version</a></u></string>",
+    "<string name=\"goto_github\"></string>",
+    "obsolete game-version link")
+strings = replace_once(strings,
+    "Current Android port by: fexed, th3vanger.\\nCompact Android build integration: Tizandish Studio</string>",
+    "Current Android port by: fexed, th3vanger.\\nCompact Android build integration: Tizandish Studio.\\nDownstream reverse-engineering study and Android customization by: Arash Rajabifar</string>",
+    "Arash downstream credit")
+strings = replace_once(strings,
+    "<string name=\"howtoplay\">Tap anywhere on the screen to use the plunger or the two levers, and aim for the high score!</string>",
+    "<string name=\"howtoplay\">Use the left and right flippers to keep the ball in play, tap the plunger to launch, and aim for the high score. Your remaining balls count down from 3 to 2 to 1; the game ends after the final ball is lost.</string>",
+    "gameplay instructions")
 strings_path.write_text(strings, encoding="utf-8")
+
+# Apply the green accent palette consistently to Material buttons and custom-font HUD text.
+colors_path = root / "app/src/main/res/values/colors.xml"
+colors = colors_path.read_text(encoding="utf-8")
+colors = replace_once(colors, "#FFBB86FC", "#FF81C784", "light green HUD accent")
+colors = replace_once(colors, "#FF6200EE", "#FF2E7D32", "primary green accent")
+colors = replace_once(colors, "#FF3700B3", "#FF1B5E20", "dark green primary accent")
+colors_path.write_text(colors, encoding="utf-8")
+
+# Show remaining lives (3, 2, 1) by default on a fresh install.
+prefs_path = root / "app/src/main/java/com/fexed/spacecadetpinball/PrefsHelper.java"
+prefs = prefs_path.read_text(encoding="utf-8")
+prefs = replace_once(prefs, "return prefs.getBoolean(KEY_REMAININGBALLS, false);",
+                     "return prefs.getBoolean(KEY_REMAININGBALLS, true);",
+                     "default remaining-balls preference")
+prefs_path.write_text(prefs, encoding="utf-8")
 
 # This file configures Firebase only; the compact edition has no telemetry SDK.
 google_services = root / "app/google-services.json"
@@ -170,4 +204,21 @@ keep = """
 if "JNI entry points are looked up by name" not in rules:
     rules_file.write_text(rules.rstrip() + "\n" + keep, encoding="utf-8")
 
-print("Configured Space Cadet Pinball XP Lite 1.0.0: ARM64 only, R8/resource shrinking, no Firebase telemetry or upstream release polling.")
+table_cpp = (root / "SpaceCadetPinball/TPinballTable.cpp").read_text(encoding="utf-8")
+control_cpp = (root / "SpaceCadetPinball/control.cpp").read_text(encoding="utf-8")
+main_activity = (root / "app/src/main/java/com/fexed/spacecadetpinball/MainActivity.java").read_text(encoding="utf-8")
+if "MaxBallCount = 3;" not in table_cpp:
+    raise SystemExit("Expected the original three-ball game setup")
+if "postRemainingBalls(ExtraBalls + BallCount);" not in table_cpp:
+    raise SystemExit("Remaining-ball count is no longer forwarded to Android")
+if "TableG->ChangeBallCount(TableG->BallCount - 1);" not in control_cpp:
+    raise SystemExit("Native ball-drain decrement was not found")
+if "TableG->CurrentPlayer + 1 != TableG->PlayerCount || TableG->BallCount" not in control_cpp:
+    raise SystemExit("Native final-ball/game-over branch changed")
+if "pb::mode_change(GameModes::GameOver);" not in control_cpp:
+    raise SystemExit("Native Game Over state transition was not found")
+if "getString(R.string.remainingballs, balls)" not in main_activity:
+    raise SystemExit("Android remaining-ball display path is missing")
+
+print("PASS: verified the 3 -> 2 -> 1 remaining-ball display path and native Game Over transition.")
+print("Configured Space Cadet Pinball XP Lite 1.1.0: ARM64 only, green accents, no Firebase telemetry or upstream release polling.")
