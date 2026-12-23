@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression checks for Space Cadet Pinball XP 1.2.6."""
+"""Regression checks for Space Cadet Pinball XP 1.2.7."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -86,6 +86,21 @@ checks = {
     "original game-over light show remains intact": "MainTable->LightGroup->Message(29, 1.4f);" in pb_source,
     "offline score history needs no Internet permission": "android.permission.INTERNET" not in manifest,
 }
+
+# The APK stores audio under a compressible suffix; the installer restores exact native filenames.
+audio_root = root / "app/src/main/assets"
+compressed_wavs = list(audio_root.glob("*.WAV.bin"))
+compressed_midis = list(audio_root.glob("*.MID.bin"))
+checks["all 60 WAV sound effects are retained for compressed packaging"] = len(compressed_wavs) == 60
+checks["both original MIDI themes are retained for compressed packaging"] = len(compressed_midis) == 2
+checks["compressed audio is opened through Android AssetManager"] = "assetManager.open(asset)" in main
+checks["compressed audio is extracted under original filenames"] = (
+    'asset.endsWith(".WAV.bin")' in main
+    and 'asset.endsWith(".MID.bin")' in main
+    and "new File(filesDir, outputName)" in main
+)
+optimizer = Path(".github/scripts/configure-optimized-build.py").read_text(encoding="utf-8")
+checks["Android resource shrinking is enabled for release"] = "shrinkResources true" in optimizer
 
 failed = [name for name, passed in checks.items() if not passed]
 if failed:

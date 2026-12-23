@@ -1,10 +1,10 @@
-# Space Cadet Pinball XP — 1.2.6
+# Space Cadet Pinball XP — 1.2.7
 
 An independently customized Android edition engineered by **Arash Rajabifar** and **Tizandish Studio**.
 
 ## Engineering and development
 
-This edition is the result of reverse-engineering research, native game analysis, Android integration, interface engineering, gameplay-state integration, local score storage, build optimization, and automated release verification.
+This edition is the result of reverse-engineering research, native game analysis, Android integration, interface engineering, gameplay-state integration, local score storage, Android resource shrinking, byte-preserving audio compression, build optimization, and automated release verification.
 
 The Android interface keeps only two gameplay preferences: **Sound** (all game audio on/off) and **Full screen**. The lower-screen text and plunger sheet are hidden. The scoreboard uses the pilot-in-spacecraft image supplied for this project. After every completed game, a small name-entry dialog saves the result to local **My Scores**; the complete saved history is shown with the highest result first, while the best score remains visible on the HUD.
 
@@ -21,7 +21,10 @@ The reproducible Android ARM64 build is automated with GitHub Actions. The pipel
 Source-level verification:
 
     python3 .github/scripts/configure-optimized-build.py arm64
+    python3 .github/scripts/compress-audio-assets.py
     python3 .github/scripts/verify-game-flow.py
+
+The WAV sound effects and MIDI themes are stored losslessly compressed in the APK and extracted under their original filenames on first launch. The release build also enables Android resource shrinking; the verifier checks that every audio asset's SHA-256 digest is unchanged and that the APK is at least 200 KB smaller than 1.2.6.
 
 The installable Android package is produced at:
 
