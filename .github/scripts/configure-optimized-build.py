@@ -20,7 +20,7 @@ gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
 gradle = replace_once(gradle, "    compileSdk 33\n", "    compileSdk 33\n    ndkVersion '21.4.7075529'\n", "pin the NDK version used by the native Android build")
 gradle = replace_once(gradle, "    id 'com.google.gms.google-services'\n", "", "Google Services plugin")
 gradle = replace_once(gradle, '        applicationId "com.fexed.spacecadetpinball"\n',
-                      '        applicationId "com.tizandish.spacecadetxp"\n', "application ID")
+                      '        applicationId "com.tizandish.spacecadetpinballxp"\n', "application ID")
 gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 8\n", "version code")
 gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.9"\n', "version name")
 gradle = replace_once(gradle, "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n",
@@ -102,7 +102,7 @@ activity = replace_once(activity, old_onstop, "", "analytics-only onStop overrid
 activity = replace_once(
     activity,
     'getSharedPreferences("com.fexed.spacecadetpinball", Context.MODE_PRIVATE)',
-    'getSharedPreferences("com.tizandish.spacecadetxp", Context.MODE_PRIVATE)',
+    'getSharedPreferences("com.tizandish.spacecadetpinballxp", Context.MODE_PRIVATE)',
     "local preferences namespace",
 )
 activity_path.write_text(activity, encoding="utf-8")
@@ -742,7 +742,7 @@ import java.util.Date;
 import java.util.List;
 
 public final class MyScoresStore {
-    private static final String PREFS_NAME = "com.tizandish.spacecadetxp";
+    private static final String PREFS_NAME = "com.tizandish.spacecadetpinballxp";
     private static final String KEY_HISTORY = "my_scores_history_v1";
     private static final int MAX_ENTRIES = 100;
 
