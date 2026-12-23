@@ -18,10 +18,20 @@ with ZipFile(apk) as z:
 
     names = z.namelist()
     base_names = {Path(n).name for n in names}
-    required = {"PINBALL.DAT", "FONT.DAT", "table.bmp", "PINBALL.MID.bin", "PINBALL2.MID.bin"}
+    required = {"PINBALL.DAT", "FONT.DAT", "PINBALL.MID.bin", "PINBALL2.MID.bin"}
     missing = sorted(required - base_names)
     if missing:
         raise SystemExit(f"Required original game assets missing: {missing}")
+
+    if "assets/table.bmp" in names:
+        raise SystemExit("Verified-unused table.bmp must not be packaged")
+
+    prune_report_path = Path("asset-pruning-report.txt")
+    if not prune_report_path.is_file():
+        raise SystemExit("Source-audited asset pruning report is missing")
+    prune_report = prune_report_path.read_text(encoding="utf-8")
+    if "Literal source references: 0" not in prune_report or "Verification: PASS" not in prune_report:
+        raise SystemExit("Unused asset pruning audit did not pass")
 
     if any(n.lower().endswith("/pinball.mp3") or n.lower() == "assets/pinball.mp3" for n in names):
         raise SystemExit("Optional MP3 soundtrack unexpectedly remains in APK")
@@ -73,11 +83,13 @@ with ZipFile(apk) as z:
     if not webp_images:
         raise SystemExit("No non-empty WebP resources were packaged in the APK")
 
-    baseline_apk_bytes = 4_560_279
-    if apk.stat().st_size > baseline_apk_bytes - 30_000:
+    baseline_apk_bytes = 4_446_547
+    min_required_saving = 60_000
+    actual_saving = baseline_apk_bytes - apk.stat().st_size
+    if actual_saving < min_required_saving:
         raise SystemExit(
-            f"APK reduction vs 1.2.7 is below 30 KB: current {apk.stat().st_size}, "
-            f"baseline {baseline_apk_bytes}"
+            f"APK reduction vs 1.2.8 is below {min_required_saving} bytes: "
+            f"current {apk.stat().st_size}, baseline {baseline_apk_bytes}, saved {actual_saving}"
         )
 
     abi_dirs = sorted({n.split("/")[1] for n in names if n.startswith("lib/") and len(n.split("/")) > 2})
@@ -104,7 +116,8 @@ with ZipFile(apk) as z:
     print(f"Lossless WebP image savings: {int(match_saved.group(1))} bytes")
     print(f"Packaged WebP resources: {len(webp_images)}")
     print(f"Required original game assets: {len(required)}/{len(required)}")
+    print("Unused table.bmp: source audit passed and asset omitted")
     print("Default HUD artwork: retained")
     print("Optional MP3: absent")
     print("Firebase telemetry: absent")
-    print(f"APK reduction vs 1.2.7: {baseline_apk_bytes - apk.stat().st_size} bytes")
+    print(f"APK reduction vs 1.2.8: {actual_saving} bytes")
