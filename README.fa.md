@@ -6,7 +6,7 @@
 
 ## دانلود
 
-<badge>نسخهٔ منتشرشده: 1.2.6</badge>
+**نسخهٔ منتشرشده: 1.2.6**
 
 - [دانلود مستقیم APK نسخهٔ ARM64](https://github.com/arashrajabifar1-tech/Space-Cadet-Pinball-Xp/releases/download/v1.2.6/app-release.apk)
 - [صفحهٔ انتشار، توضیحات و هش فایل](https://github.com/arashrajabifar1-tech/Space-Cadet-Pinball-Xp/releases/tag/v1.2.6)
