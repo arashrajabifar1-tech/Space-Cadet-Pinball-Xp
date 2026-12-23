@@ -21,8 +21,8 @@ gradle = replace_once(gradle, "    compileSdk 33\n", "    compileSdk 33\n    ndk
 gradle = replace_once(gradle, "    id 'com.google.gms.google-services'\n", "", "Google Services plugin")
 gradle = replace_once(gradle, '        applicationId "com.fexed.spacecadetpinball"\n',
                       '        applicationId "com.tizandish.spacecadetxp"\n', "application ID")
-gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 7\n", "version code")
-gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.8"\n', "version name")
+gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 8\n", "version code")
+gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.9"\n', "version name")
 gradle = replace_once(gradle, "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n",
                       "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n        ndk { abiFilters 'arm64-v8a' }\n",
                       "ARM64 ABI insertion point")
@@ -157,7 +157,7 @@ settings_path.write_text(settings, encoding="utf-8")
 strings_path = root / "app/src/main/res/values/strings.xml"
 strings = strings_path.read_text(encoding="utf-8")
 strings = replace_once(strings, "<string name=\"app_name\">Space Cadet Pinball</string>",
-                       "<string name=\"app_name\">Space Cadet Pinball XP Lite</string>", "launcher name")
+                       "<string name=\"app_name\">Space Cadet Pinball XP</string>", "launcher name")
 strings = replace_once(strings,
     "Current Android port by: fexed, th3vanger</string>",
     "Current Android port by: fexed, th3vanger.\nCompact Android build integration: Tizandish Studio</string>",
@@ -447,8 +447,8 @@ import zlib
 # Historical 1.2.4 bump step: validate the current release metadata instead of
 # replaying obsolete intermediate version increments.
 gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
-if "        versionCode 7\n" not in gradle or '        versionName "1.2.8"\n' not in gradle:
-    raise SystemExit("The Android package metadata must remain at versionCode 7 / versionName 1.2.8")
+if "        versionCode 8\n" not in gradle or '        versionName "1.2.9"\n' not in gradle:
+    raise SystemExit("The Android package metadata must remain at versionCode 8 / versionName 1.2.9")
 
 # Convert the original 320x222 8-bit splash artwork into an Android PNG drawable.
 def bmp_to_png(source: Path, destination: Path) -> None:
@@ -978,7 +978,7 @@ manifest = manifest_path.read_text(encoding="utf-8")
 manifest = manifest.replace('    <uses-permission android:name="android.permission.INTERNET" />\n', "")
 manifest_path.write_text(manifest, encoding="utf-8")
 
-print("Configured Space Cadet Pinball XP 1.2.8: image-backed scoreboard, expanded gameplay viewport, blue project link, local My Scores, cheat-free settings, and single-tap restart.")
+print("Configured Space Cadet Pinball XP 1.2.9: image-backed scoreboard, expanded gameplay viewport, blue project link, local My Scores, cheat-free settings, and single-tap restart.")
 
 
 # Space Cadet Pinball XP 1.2.6: two settings and complete local score entry.
@@ -987,8 +987,8 @@ print("Configured Space Cadet Pinball XP 1.2.8: image-backed scoreboard, expande
 # This build emits the single source-of-truth package metadata configured above.
 gradle_path = root / "app/build.gradle"
 gradle = gradle_path.read_text(encoding="utf-8")
-if "        versionCode 7\n" not in gradle or '        versionName "1.2.8"\n' not in gradle:
-    raise SystemExit("A later legacy patch attempted to override the 1.2.8 version metadata")
+if "        versionCode 8\n" not in gradle or '        versionName "1.2.9"\n' not in gradle:
+    raise SystemExit("A later legacy patch attempted to override the 1.2.9 version metadata")
 
 # Keep the original Android-port splash image; the optional custom HUD image is omitted.
 layout_path = root / "app/src/main/res/layout/activity_main.xml"
@@ -1520,4 +1520,4 @@ if "onlyhigherthan" in labels:
     labels["onlyhigherthan"].set("formatted", "false")
 strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
 
-print("Configured Space Cadet Pinball XP 1.2.8: resource shrinking, losslessly compressed packaged audio, Sound and Full screen, and local My Scores.")
+print("Configured Space Cadet Pinball XP 1.2.9: resource shrinking, losslessly compressed packaged audio, Sound and Full screen, and local My Scores.")
