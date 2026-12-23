@@ -39,8 +39,6 @@ def view_by_id(tree, view_id):
     return next((node for node in tree.iter()
                  if node.get(ANDROID_NS + "id") == f"@+id/{view_id}"), None)
 
-pilot = root / "app/src/main/res/drawable-nodpi/hud_pilot.webp"
-image_bytes = pilot.read_bytes() if pilot.is_file() else b""
 
 old_settings_ids = (
     "tiltbtns", "cstmfnts", "plungerpopup", "remainingballs",
@@ -68,9 +66,7 @@ checks = {
     "bottom sheet is never expanded": "STATE_EXPANDED" not in main,
     "bottom sheet and bottom plunger are hidden": view_by_id(main_root, "bottomsheet").get(ANDROID_NS + "visibility") == "gone" and view_by_id(main_root, "bottomPlunger").get(ANDROID_NS + "visibility") == "gone",
     "tilt buttons are hidden": all(view_by_id(main_root, name).get(ANDROID_NS + "visibility") == "gone" for name in ("tilt_left", "tilt_right", "tilt_bottom")),
-    "legacy lower text overlays remain hidden": all(view_by_id(main_root, name).get(ANDROID_NS + "visibility") == "gone" for name in ("missiontxt", "ballstxt", "infotxt", "txtscore")),
-    "user supplied pilot image is a WebP resource": image_bytes[:4] == b"RIFF" and image_bytes[8:12] == b"WEBP",
-    "score HUD uses the supplied pilot image": "@drawable/hud_pilot" in main_layout and "@drawable/pilot_splash" not in main_layout,
+    "legacy lower text overlays remain hidden": all(view_by_id(main_root, name).get(ANDROID_NS + "visibility") == "gone" for name in ("missiontxt", "ballstxt", "infotxt", "txtscore")),\n    "original Android-port HUD artwork remains available": "@drawable/pilot_splash" in main_layout and (root / "app/src/main/res/drawable-nodpi/pilot_splash.png").is_file(),
     "live score, high score, balls, and player HUD exist": all(f'android:id="@+id/{name}' in main_layout for name in ("scoreValue", "highScoreValue", "ballValue", "playerLabel")),
     "highest score remains separately displayed": "mBinding.highScoreValue.setText" in main,
     "score dialog appears after the native Game Over state": "state == GameState.FINISHED && roundStarted && !roundScoreSaved" in main and "showScoreNameDialog(finishedScore)" in main,
