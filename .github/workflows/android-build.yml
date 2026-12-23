@@ -41,6 +41,20 @@ jobs:
       - name: Verify customized game flow and Settings
         run: python3 .github/scripts/verify-game-flow.py
 
+      - name: Install the exact user-supplied HUD artwork
+        run: |
+          mkdir -p vendor/android-port/app/src/main/res/drawable-nodpi
+          test -s artwork/hud_pilot.webp
+          cp artwork/hud_pilot.webp vendor/android-port/app/src/main/res/drawable-nodpi/hud_pilot.webp
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('vendor/android-port/app/src/main/res/layout/activity_main.xml')
+          text = path.read_text(encoding='utf-8')
+          if text.count('@drawable/pilot_splash') != 2:
+              raise SystemExit('Expected exactly two HUD artwork references; refusing an unsafe replacement.')
+          path.write_text(text.replace('@drawable/pilot_splash', '@drawable/hud_pilot'), encoding='utf-8')
+          PY
+
       - name: Build optimized release APK
         timeout-minutes: 20
         working-directory: vendor/android-port
