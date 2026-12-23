@@ -1338,6 +1338,8 @@ public class Settings extends AppCompatActivity {
     }
 }
 """
+if "BuildConfig.VERSION_CODE" in settings_source or "mBinding.verstxtv.setText(BuildConfig.VERSION_NAME);" not in settings_source:
+    raise SystemExit("Settings must display only the version name, without the numeric version code.")
 settings_path.write_text(settings_source, encoding="utf-8")
 
 # Mute/unmute the native game audio and music with one Sound switch.
