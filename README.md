@@ -16,6 +16,8 @@ Components and assets not created by Tizandish Studio remain subject to the sepa
 
 ## Build and verification
 
+The 1.2.9 build uses a separate Android application ID so it can be installed alongside the earlier 1.2.8 debug-signed package without uninstalling it or discarding that app's local score history. GitHub-hosted debug signing keys are temporary; a persistent private release keystore must be configured before future releases can update this installation in place.
+
 The reproducible Android ARM64 build is automated with GitHub Actions. The pipeline validates the customized source and Android XML, verifies both Settings switches and the score-entry flow, builds the release APK, checks archive integrity and required game assets, verifies the ARM64 native libraries, and publishes the checksum with the release.
 
 Source-level verification:
