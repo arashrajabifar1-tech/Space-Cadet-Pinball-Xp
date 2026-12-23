@@ -980,29 +980,16 @@ manifest_path.write_text(manifest, encoding="utf-8")
 print("Configured Space Cadet Pinball XP 1.2.5: image-backed scoreboard, expanded gameplay viewport, blue project link, local My Scores, cheat-free settings, and single-tap restart.")
 
 
-# Space Cadet Pinball XP 1.2.6: two settings, complete local score entry, and the user's exact pilot artwork.
-import shutil
+# Space Cadet Pinball XP 1.2.6: two settings and complete local score entry.
 
 # Upgrade the package while keeping the downstream Android application ID stable.
 gradle_path = root / "app/build.gradle"
 gradle = gradle_path.read_text(encoding="utf-8")
-gradle = replace_once(gradle, "        versionCode 8\n", "        versionCode 9\n", "1.2.6 version code")
-gradle = replace_once(gradle, '        versionName "1.2.5"\n', '        versionName "1.2.6"\n', "1.2.6 version name")
+gradle = replace_once(gradle, "        versionCode 8\\n", "        versionCode 9\\n", "1.2.6 version code")
+gradle = replace_once(gradle, '        versionName "1.2.5"\\n', '        versionName "1.2.6"\\n', "1.2.6 version name")
 gradle_path.write_text(gradle, encoding="utf-8")
 
-# Use the pilot/spacecraft panel cropped directly from the image supplied by the user.
-source_art = Path("artwork/hud_pilot.webp")
-if not source_art.is_file():
-    raise SystemExit("The user's original pilot artwork is missing from artwork/hud_pilot.webp.")
-hud_art = root / "app/src/main/res/drawable-nodpi/hud_pilot.webp"
-hud_art.parent.mkdir(parents=True, exist_ok=True)
-shutil.copyfile(source_art, hud_art)
-if hud_art.read_bytes()[:4] != b"RIFF" or hud_art.read_bytes()[8:12] != b"WEBP":
-    raise SystemExit("The supplied pilot artwork is not a valid WebP image.")
-
-# Resource shrinking is deliberately disabled for this build profile.
-
-# Replace the generated splash/placeholder image with the user's original pilot artwork.
+# Keep the original Android-port splash image; the optional custom HUD image is omitted.
 layout_path = root / "app/src/main/res/layout/activity_main.xml"
 layout_tree = ET.parse(layout_path)
 layout_root = layout_tree.getroot()
@@ -1012,28 +999,10 @@ if pilot_node is not None:
         if pilot_node in list(parent):
             parent.remove(pilot_node)
             break
-background_images = [
-    node for node in layout_root.iter()
-    if node.tag.split("}")[-1] == "ImageView"
-    and node.get(ANDROID_NS + "src") == "@drawable/pilot_splash"
-]
-if not background_images:
-    raise SystemExit("The XP scoreboard image layer was not found.")
-for image_node in background_images:
-    image_node.set(ANDROID_NS + "src", "@drawable/hud_pilot")
-    image_node.set(ANDROID_NS + "scaleType", "centerCrop")
-    image_node.set(ANDROID_NS + "alpha", "0.52")
 for node in layout_root.iter():
     if node_id(node) in ("bottomsheet", "bottomPlunger", "tilt_left", "tilt_right", "tilt_bottom"):
         node.set(ANDROID_NS + "visibility", "gone")
 layout_tree.write(layout_path, encoding="utf-8", xml_declaration=True)
-
-# Validate the final generated layout after the original splash reference is replaced.
-layout_text = layout_path.read_text(encoding="utf-8")
-if "@drawable/hud_pilot" not in layout_text:
-    raise SystemExit("Final gameplay layout does not reference the supplied HUD artwork.")
-if not hud_art.is_file() or hud_art.stat().st_size < 1000:
-    raise SystemExit("Supplied HUD artwork is missing or unexpectedly small after installation.")
 
 # The two visible Settings controls are Sound (global on/off) and Full screen.
 settings_layout_path = root / "app/src/main/res/layout/activity_settings.xml"
