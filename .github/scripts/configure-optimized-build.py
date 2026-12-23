@@ -1001,13 +1001,6 @@ if hud_art.read_bytes()[:4] != b"RIFF" or hud_art.read_bytes()[8:12] != b"WEBP":
     raise SystemExit("The supplied pilot artwork is not a valid WebP image.")
 
 # Resource shrinking is deliberately disabled for this build profile.
-# Validate the actual generated resource and its XML reference before Gradle starts.
-layout_check = root / "app/src/main/res/layout/activity_main.xml"
-layout_text = layout_check.read_text(encoding="utf-8")
-if "@drawable/hud_pilot" not in layout_text:
-    raise SystemExit("Generated gameplay layout does not reference the supplied HUD artwork.")
-if not hud_art.is_file() or hud_art.stat().st_size < 1000:
-    raise SystemExit("Supplied HUD artwork is missing or unexpectedly small after installation.")
 
 # Replace the generated splash/placeholder image with the user's original pilot artwork.
 layout_path = root / "app/src/main/res/layout/activity_main.xml"
@@ -1034,6 +1027,13 @@ for node in layout_root.iter():
     if node_id(node) in ("bottomsheet", "bottomPlunger", "tilt_left", "tilt_right", "tilt_bottom"):
         node.set(ANDROID_NS + "visibility", "gone")
 layout_tree.write(layout_path, encoding="utf-8", xml_declaration=True)
+
+# Validate the final generated layout after the original splash reference is replaced.
+layout_text = layout_path.read_text(encoding="utf-8")
+if "@drawable/hud_pilot" not in layout_text:
+    raise SystemExit("Final gameplay layout does not reference the supplied HUD artwork.")
+if not hud_art.is_file() or hud_art.stat().st_size < 1000:
+    raise SystemExit("Supplied HUD artwork is missing or unexpectedly small after installation.")
 
 # The two visible Settings controls are Sound (global on/off) and Full screen.
 settings_layout_path = root / "app/src/main/res/layout/activity_settings.xml"
