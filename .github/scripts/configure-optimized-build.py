@@ -444,11 +444,11 @@ import re
 import struct
 import zlib
 
-# Bump the Android package version only after the 1.2.3 baseline has been applied.
+# Historical 1.2.4 bump step: validate the current release metadata instead of
+# replaying obsolete intermediate version increments.
 gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
-gradle = replace_once(gradle, "        versionCode 6\n", "        versionCode 8\n", "1.2.4 version code")
-gradle = replace_once(gradle, '        versionName "1.2.3"\n', '        versionName "1.2.5"\n', "1.2.4 version name")
-(root / "app/build.gradle").write_text(gradle, encoding="utf-8")
+if "        versionCode 7\n" not in gradle or '        versionName "1.2.8"\n' not in gradle:
+    raise SystemExit("The Android package metadata must remain at versionCode 7 / versionName 1.2.8")
 
 # Convert the original 320x222 8-bit splash artwork into an Android PNG drawable.
 def bmp_to_png(source: Path, destination: Path) -> None:
@@ -983,15 +983,12 @@ print("Configured Space Cadet Pinball XP 1.2.8: image-backed scoreboard, expande
 
 # Space Cadet Pinball XP 1.2.6: two settings and complete local score entry.
 
-# Upgrade the package while keeping the downstream Android application ID stable.
+# Historical 1.2.6/1.2.7 package bumps are intentionally not replayed.
+# This build emits the single source-of-truth package metadata configured above.
 gradle_path = root / "app/build.gradle"
 gradle = gradle_path.read_text(encoding="utf-8")
-gradle = replace_once(gradle, "        versionCode 8\n", "        versionCode 9\n", "1.2.6 version code")
-gradle = replace_once(gradle, '        versionName "1.2.5"\n', '        versionName "1.2.6"\n', "1.2.6 version name")
-# Advance the compact release after applying the complete 1.2.6 customization.
-gradle = replace_once(gradle, "        versionCode 9\n", "        versionCode 10\n", "1.2.7 version code")
-gradle = replace_once(gradle, '        versionName "1.2.6"\n', '        versionName "1.2.7"\n', "1.2.7 version name")
-gradle_path.write_text(gradle, encoding="utf-8")
+if "        versionCode 7\n" not in gradle or '        versionName "1.2.8"\n' not in gradle:
+    raise SystemExit("A later legacy patch attempted to override the 1.2.8 version metadata")
 
 # Keep the original Android-port splash image; the optional custom HUD image is omitted.
 layout_path = root / "app/src/main/res/layout/activity_main.xml"
@@ -1523,4 +1520,4 @@ if "onlyhigherthan" in labels:
     labels["onlyhigherthan"].set("formatted", "false")
 strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
 
-print("Configured Space Cadet Pinball XP 1.2.7: resource shrinking, losslessly compressed packaged audio, Sound and Full screen, and local My Scores.")
+print("Configured Space Cadet Pinball XP 1.2.8: resource shrinking, losslessly compressed packaged audio, Sound and Full screen, and local My Scores.")
