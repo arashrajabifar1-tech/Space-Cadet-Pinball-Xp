@@ -75,8 +75,6 @@ jobs:
           name: Space Cadet Pinball XP 1.2.6 (ARM64)
           body: |
             Android ARM64 release with only Sound and Full screen in Settings,
-            no bottom-of-screen text or controls, the user's supplied pilot
-            artwork behind the HUD, and a name prompt for each locally saved
             game result in My Scores.
           files: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
