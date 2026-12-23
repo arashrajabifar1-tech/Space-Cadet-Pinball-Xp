@@ -54,6 +54,11 @@ checks = {
     ),
     "My Scores shortcut remains available": view_by_id(settings_root, "rankingbtn") is not None and "My Scores" in strings,
     "player name remains editable": view_by_id(settings_root, "inpttxtusername") is not None,
+    "Settings displays only the version name, not the numeric version code": (
+        "mBinding.verstxtv.setText(BuildConfig.VERSION_NAME);" in settings
+        and "BuildConfig.VERSION_CODE" not in settings
+        and 'VERSION_NAME + " ("' not in settings
+    ),
     "Settings wires the Sound switch": "PrefsHelper.setSound(enabled)" in settings,
     "Settings wires the Full screen switch": "PrefsHelper.setFullScreen(enabled)" in settings,
     "Sound mutes native game audio": "setVolume(PrefsHelper.getSound() ? 100 : 0)" in main,
