@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression checks for Space Cadet Pinball XP 1.2.7."""
+"""Regression checks for Space Cadet Pinball XP 1.2.9."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -59,7 +59,7 @@ checks = {
         and "BuildConfig.VERSION_CODE" not in settings
         and 'VERSION_NAME + " ("' not in settings
     ),
-    "Settings shows the exact 1.2.8 release version": 'versionCode 7' in gradle and 'versionName "1.2.8"' in gradle and "mBinding.verstxtv.setText(BuildConfig.VERSION_NAME);" in settings,
+    "Settings shows the exact 1.2.9 release version": 'versionCode 8' in gradle and 'versionName "1.2.9"' in gradle and "mBinding.verstxtv.setText(BuildConfig.VERSION_NAME);" in settings,
     "lossless WebP optimizer verifies exact RGBA pixels": "lossless=True" in image_optimizer and "exact=True" in image_optimizer and "pixel_bytes(optimized) != original_pixels" in image_optimizer,
     "Android Nine-patch resources are excluded from conversion": 'endswith(".9.png")' in image_optimizer,
     "Settings wires the Sound switch": "PrefsHelper.setSound(enabled)" in settings,
@@ -107,6 +107,13 @@ checks["compressed audio is extracted under original filenames"] = (
 optimizer = Path(".github/scripts/configure-optimized-build.py").read_text(encoding="utf-8")
 checks["Android resource shrinking is enabled for release"] = "shrinkResources true" in optimizer
 
+asset_prune_report = Path("asset-pruning-report.txt")
+checks["unused table diagram is source-audited and pruned"] = (
+    not (root / "app/src/main/assets/table.bmp").exists()
+    and asset_prune_report.is_file()
+    and "Literal source references: 0" in asset_prune_report.read_text(encoding="utf-8")
+)
+
 failed = [name for name, passed in checks.items() if not passed]
 if failed:
     raise SystemExit("FAIL: " + "; ".join(failed))
@@ -121,5 +128,6 @@ print("PASS: bottom-of-screen controls and text remain hidden")
 print("PASS: original Android-port HUD artwork is retained")
 print("PASS: every completed game prompts for a name and enters local My Scores")
 print("PASS: the native 3-ball and Game Over logic remains unchanged")
-print("PASS: Settings displays version 1.2.8")
+print("PASS: Settings displays version 1.2.9")
+print("PASS: table.bmp has zero source references and is omitted from the package")
 print("PASS: converted artwork is lossless WebP; Nine-patch PNGs remain intact")
