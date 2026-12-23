@@ -1,4 +1,4 @@
-# Space Cadet Pinball XP — 1.2.8
+# Space Cadet Pinball XP — 1.2.9
 
 An independently customized Android edition engineered by **Arash Rajabifar** and **Tizandish Studio**.
 
@@ -16,17 +16,20 @@ Components and assets not created by Tizandish Studio remain subject to the sepa
 
 ## Build and verification
 
+The 1.2.9 build uses a separate Android application ID so it can be installed alongside the earlier 1.2.8 debug-signed package without uninstalling it or discarding that app's local score history. GitHub-hosted debug signing keys are temporary; a persistent private release keystore must be configured before future releases can update this installation in place.
+
 The reproducible Android ARM64 build is automated with GitHub Actions. The pipeline validates the customized source and Android XML, verifies both Settings switches and the score-entry flow, builds the release APK, checks archive integrity and required game assets, verifies the ARM64 native libraries, and publishes the checksum with the release.
 
 Source-level verification:
 
     python3 .github/scripts/configure-optimized-build.py arm64
+    python3 .github/scripts/prune-unused-assets.py
     python3 .github/scripts/compress-audio-assets.py
     python3 -m pip install Pillow
     python3 .github/scripts/compress-images-lossless.py
     python3 .github/scripts/verify-game-flow.py
 
-The WAV sound effects and MIDI themes are stored losslessly compressed in the APK and extracted under their original filenames on first launch. Eligible PNG resources are converted to lossless WebP only when decoded RGBA pixels match exactly and the result is smaller. Android Nine-patch resources and images with unhandled metadata are left unchanged. The release build also enables Android resource shrinking; verification requires preserved SHA-256 digests for every audio asset and an APK at least 30 KB smaller than 1.2.7.
+The 60 WAV sound effects and two MIDI themes are stored losslessly compressed in the APK and extracted under their original filenames on first launch. Lossy Opus transcoding was evaluated against the current short, mono, 8-bit/11.025 kHz effects and rejected because the quality/size trade-off did not justify adding a new native decoder. Eligible PNG resources are converted to lossless WebP only when decoded RGBA pixels match exactly and the result is smaller. Android Nine-patch resources and images with unhandled metadata are left unchanged. The unused `table.bmp` reference diagram is omitted from the packaged APK only after a source-wide audit finds no literal references; the upstream source remains intact. The release build also enables Android resource shrinking; verification requires preserved SHA-256 digests for every audio asset and an APK at least 60 KB smaller than 1.2.8.
 
 The installable Android package is produced at:
 

@@ -26,7 +26,7 @@ def main() -> None:
     if not ROOT.is_dir():
         raise SystemExit(f"Android resource directory missing: {ROOT}")
 
-    report: list[str] = ["Space Cadet Pinball XP 1.2.8 lossless image optimization"]
+    report: list[str] = ["Space Cadet Pinball XP 1.2.9 lossless image optimization"]
     converted = 0
     before_total = 0
     after_total = 0

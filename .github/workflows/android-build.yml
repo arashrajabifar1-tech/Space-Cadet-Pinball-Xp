@@ -1,4 +1,4 @@
-name: Space Cadet Pinball XP 1.2.8 - ARM64 build
+name: Space Cadet Pinball XP 1.2.9 - ARM64 build
 
 on:
   workflow_dispatch:
@@ -42,6 +42,9 @@ jobs:
       - name: Configure compact ARM64 edition
         run: python3 .github/scripts/configure-optimized-build.py arm64
 
+      - name: Remove source-audited unused reference artwork
+        run: python3 .github/scripts/prune-unused-assets.py
+
       - name: Losslessly compress packaged game audio
         run: python3 .github/scripts/compress-audio-assets.py
 
@@ -70,11 +73,12 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Space-Cadet-Pinball-XP-1.2.8-ARM64
+          name: Space-Cadet-Pinball-XP-1.2.9-ARM64
           path: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
             apk-sha256.txt
             image-optimization-report.txt
+            asset-pruning-report.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -82,18 +86,22 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.8
-          name: Space Cadet Pinball XP 1.2.8 (ARM64)
+          tag_name: v1.2.9
+          name: Space Cadet Pinball XP 1.2.9 (ARM64)
           body: |
             Android ARM64 release with Android resource shrinking, byte-preserving WAV/MIDI
             packaging, and pixel-exact lossless WebP conversion for eligible PNG resources.
             Nine-patch PNGs and images that do not yield a verified size reduction stay unchanged.
             All 60 WAV effects and both MIDI themes retain their original SHA-256 digests.
-            Settings displays version 1.2.8; Sound, Full screen, and local My Scores are retained.
+            Unreferenced table.bmp is omitted only after a source-wide literal-reference audit.
+            Lossy Opus conversion was rejected by quality/size tests; original effects remain unchanged.
+            A separate package ID lets this debug-signed edition coexist with the old 1.2.8 install.
+            Settings displays version 1.2.9; Sound, Full screen, and local My Scores are retained.
           files: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
             apk-sha256.txt
             image-optimization-report.txt
+            asset-pruning-report.txt
           fail_on_unmatched_files: true
           draft: false
           prerelease: false
