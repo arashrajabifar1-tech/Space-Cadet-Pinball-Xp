@@ -38,7 +38,7 @@ old_release = """        release {
         }"""
 new_release = """        release {
             minifyEnabled true
-            // Keep the user-supplied HUD artwork and other XML-referenced assets intact.
+            // Preserve XML-referenced game artwork and resources while shrinking the release build.
             signingConfig signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             multiDexEnabled true
