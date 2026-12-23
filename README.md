@@ -21,6 +21,7 @@ The reproducible Android ARM64 build is automated with GitHub Actions. The pipel
 Source-level verification:
 
     python3 .github/scripts/configure-optimized-build.py arm64
+    python3 .github/scripts/compress-audio-assets.py
     python3 .github/scripts/verify-game-flow.py
 
 The WAV sound effects and MIDI themes are stored losslessly compressed in the APK and extracted under their original filenames on first launch. The release build also enables Android resource shrinking; the verifier checks that every audio asset's SHA-256 digest is unchanged and that the APK is at least 200 KB smaller than 1.2.6.
