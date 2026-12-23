@@ -159,7 +159,7 @@ strings = replace_once(strings, "<string name=\"app_name\">Space Cadet Pinball</
                        "<string name=\"app_name\">Space Cadet Pinball XP Lite</string>", "launcher name")
 strings = replace_once(strings,
     "Current Android port by: fexed, th3vanger</string>",
-    "Current Android port by: fexed, th3vanger.\\nCompact Android build integration: Tizandish Studio</string>",
+    "Current Android port by: fexed, th3vanger.\nCompact Android build integration: Tizandish Studio</string>",
     "upstream credits line")
 strings = replace_once(strings, "<string name=\"leaderboard\">Online Leaderboard</string>",
                        "<string name=\"leaderboard\">Community Leaderboard</string>", "shared leaderboard label")
@@ -178,8 +178,8 @@ strings = replace_once(strings,
     "<string name=\"goto_github\"></string>",
     "obsolete game-version link")
 strings = replace_once(strings,
-    "Current Android port by: fexed, th3vanger.\\nCompact Android build integration: Tizandish Studio</string>",
-    "Current Android port by: fexed, th3vanger.\\nCompact Android build integration: Tizandish Studio.\\nDownstream reverse-engineering study and Android customization by: Arash Rajabifar</string>",
+    "Current Android port by: fexed, th3vanger.\nCompact Android build integration: Tizandish Studio</string>",
+    "Current Android port by: fexed, th3vanger.\nCompact Android build integration: Tizandish Studio.\nDownstream reverse-engineering study and Android customization by: Arash Rajabifar</string>",
     "Arash downstream credit")
 strings = replace_once(strings,
     "<string name=\"howtoplay\">Tap anywhere on the screen to use the plunger or the two levers, and aim for the high score!</string>",
@@ -1005,9 +1005,9 @@ keep_dir = root / "app/src/main/res/raw"
 keep_dir.mkdir(parents=True, exist_ok=True)
 keep_file = keep_dir / "keep.xml"
 keep_file.write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\\n'
-    '<resources xmlns:tools="http://schemas.android.com/tools"\\n'
-    '    tools:keep="@drawable/hud_pilot" />\\n',
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<resources xmlns:tools="http://schemas.android.com/tools"\n'
+    '    tools:keep="@drawable/hud_pilot" />\n',
     encoding="utf-8",
 )
 
@@ -1544,7 +1544,7 @@ set_string("my_scores", "My Scores")
 set_string("sound", "Sound")
 set_string("full_screen", "Full screen")
 set_string("score_dialog_title", "Game over")
-set_string("score_dialog_message", "Your score: %1$d\\nEnter your name to save this result.")
+set_string("score_dialog_message", "Your score: %1$d\nEnter your name to save this result.")
 set_string("no_scores_yet", "No scores saved yet. Finish a game and your results will appear here.")
 set_string("credits", "Reverse-engineering research, native game analysis, Android engineering, interface design, and development: Arash Rajabifar / Tizandish Studio.")
 set_string("goto_googleplay", "Explore my games and projects on GitHub")
