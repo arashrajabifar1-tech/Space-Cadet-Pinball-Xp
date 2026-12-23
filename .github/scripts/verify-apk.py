@@ -31,7 +31,7 @@ with ZipFile(apk) as z:
         raise SystemExit("The user's pilot-in-spacecraft HUD artwork is missing from the APK")
     artwork_data = z.read(artwork_entries[0])
     is_webp = artwork_data[:4] == b"RIFF" and artwork_data[8:12] == b"WEBP"
-    is_png = artwork_data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+    is_png = artwork_data.startswith(b"\x89PNG\r\n\x1a\n")
     if not (is_webp or is_png):
         raise SystemExit(
             f"HUD artwork resource has an unexpected or invalid image format: {artwork_entries[0]}"
