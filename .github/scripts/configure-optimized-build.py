@@ -38,6 +38,7 @@ old_release = """        release {
         }"""
 new_release = """        release {
             minifyEnabled true
+            shrinkResources true
             // Keep the user-supplied HUD artwork and other XML-referenced assets intact.
             signingConfig signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -985,7 +986,7 @@ print("Configured Space Cadet Pinball XP 1.2.5: image-backed scoreboard, expande
 # Upgrade the package while keeping the downstream Android application ID stable.
 gradle_path = root / "app/build.gradle"
 gradle = gradle_path.read_text(encoding="utf-8")
-gradle = replace_once(gradle, "        versionCode 8\n", "        versionCode 9\n", "1.2.6 version code")
+gradle = replace_once(gradle, "        versionCode 8\n", "        versionCode 9\n", "1.2.7 version code")
 gradle = replace_once(gradle, '        versionName "1.2.5"\n', '        versionName "1.2.6"\n', "1.2.6 version name")
 gradle_path.write_text(gradle, encoding="utf-8")
 
@@ -1519,4 +1520,4 @@ if "onlyhigherthan" in labels:
     labels["onlyhigherthan"].set("formatted", "false")
 strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
 
-print("Configured Space Cadet Pinball XP 1.2.6: Sound and Full screen only, no bottom overlay, original game artwork, and a name prompt for every saved score.")
+print("Configured Space Cadet Pinball XP 1.2.7: resource shrinking, losslessly compressed packaged audio, Sound and Full screen, and local My Scores.")
