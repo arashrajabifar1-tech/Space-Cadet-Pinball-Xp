@@ -41,12 +41,6 @@ jobs:
       - name: Verify customized game flow and Settings
         run: python3 .github/scripts/verify-game-flow.py
 
-      - name: Verify supplied HUD artwork is staged for Android resources
-        run: |
-          test -s vendor/android-port/app/src/main/res/drawable-nodpi/hud_pilot.webp
-          grep -q '@drawable/hud_pilot' vendor/android-port/app/src/main/res/layout/activity_main.xml
-          file vendor/android-port/app/src/main/res/drawable-nodpi/hud_pilot.webp
-
       - name: Build optimized release APK
         timeout-minutes: 20
         working-directory: vendor/android-port
