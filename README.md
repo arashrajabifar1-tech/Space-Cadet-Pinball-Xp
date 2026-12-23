@@ -1,4 +1,4 @@
-# Space Cadet Pinball XP — 1.2.7
+# Space Cadet Pinball XP — 1.2.8
 
 An independently customized Android edition engineered by **Arash Rajabifar** and **Tizandish Studio**.
 
@@ -22,9 +22,11 @@ Source-level verification:
 
     python3 .github/scripts/configure-optimized-build.py arm64
     python3 .github/scripts/compress-audio-assets.py
+    python3 -m pip install Pillow
+    python3 .github/scripts/compress-images-lossless.py
     python3 .github/scripts/verify-game-flow.py
 
-The WAV sound effects and MIDI themes are stored losslessly compressed in the APK and extracted under their original filenames on first launch. The release build also enables Android resource shrinking; the verifier checks that every audio asset's SHA-256 digest is unchanged and that the APK is at least 200 KB smaller than 1.2.6.
+The WAV sound effects and MIDI themes are stored losslessly compressed in the APK and extracted under their original filenames on first launch. Eligible PNG resources are converted to lossless WebP only when decoded RGBA pixels match exactly and the result is smaller. Android Nine-patch resources and images with unhandled metadata are left unchanged. The release build also enables Android resource shrinking; verification requires preserved SHA-256 digests for every audio asset and an APK at least 30 KB smaller than 1.2.7.
 
 The installable Android package is produced at:
 
