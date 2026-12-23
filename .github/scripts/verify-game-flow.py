@@ -18,6 +18,8 @@ settings_layout = read("app/src/main/res/layout/activity_settings.xml")
 main_layout = read("app/src/main/res/layout/activity_main.xml")
 strings = read("app/src/main/res/values/strings.xml")
 manifest = read("app/src/main/AndroidManifest.xml")
+gradle = read("app/build.gradle")
+image_optimizer = Path(".github/scripts/compress-images-lossless.py").read_text(encoding="utf-8")
 scores_store = read("app/src/main/java/com/fexed/spacecadetpinball/MyScoresStore.java")
 leaderboard = read("app/src/main/java/com/fexed/spacecadetpinball/LeaderboardActivity.java")
 adapter = read("app/src/main/java/com/fexed/spacecadetpinball/LeaderboardAdapter.java")
@@ -57,6 +59,9 @@ checks = {
         and "BuildConfig.VERSION_CODE" not in settings
         and 'VERSION_NAME + " ("' not in settings
     ),
+    "Settings shows the exact 1.2.8 release version": 'versionCode 7' in gradle and 'versionName "1.2.8"' in gradle and "mBinding.verstxtv.setText(BuildConfig.VERSION_NAME);" in settings,
+    "lossless WebP optimizer verifies exact RGBA pixels": "lossless=True" in image_optimizer and "exact=True" in image_optimizer and "pixel_bytes(optimized) != original_pixels" in image_optimizer,
+    "Android Nine-patch resources are excluded from conversion": 'endswith(".9.png")' in image_optimizer,
     "Settings wires the Sound switch": "PrefsHelper.setSound(enabled)" in settings,
     "Settings wires the Full screen switch": "PrefsHelper.setFullScreen(enabled)" in settings,
     "Sound mutes native game audio": "setVolume(PrefsHelper.getSound() ? 100 : 0)" in main,
@@ -67,7 +72,7 @@ checks = {
     "bottom sheet and bottom plunger are hidden": view_by_id(main_root, "bottomsheet").get(ANDROID_NS + "visibility") == "gone" and view_by_id(main_root, "bottomPlunger").get(ANDROID_NS + "visibility") == "gone",
     "tilt buttons are hidden": all(view_by_id(main_root, name).get(ANDROID_NS + "visibility") == "gone" for name in ("tilt_left", "tilt_right", "tilt_bottom")),
     "legacy lower text overlays remain hidden": all(view_by_id(main_root, name).get(ANDROID_NS + "visibility") == "gone" for name in ("missiontxt", "ballstxt", "infotxt", "txtscore")),
-    "original Android-port HUD artwork remains available": "@drawable/pilot_splash" in main_layout and (root / "app/src/main/res/drawable-nodpi/pilot_splash.png").is_file(),
+    "original Android-port HUD artwork remains available": "@drawable/pilot_splash" in main_layout and any((root / "app/src/main/res/drawable-nodpi" / f"pilot_splash.{ext}").is_file() for ext in ("png", "webp")),
     "live score, high score, balls, and player HUD exist": all(f'android:id="@+id/{name}' in main_layout for name in ("scoreValue", "highScoreValue", "ballValue", "playerLabel")),
     "highest score remains separately displayed": "mBinding.highScoreValue.setText" in main,
     "score dialog appears after the native Game Over state": "state == GameState.FINISHED && roundStarted && !roundScoreSaved" in main and "showScoreNameDialog(finishedScore)" in main,
@@ -106,9 +111,15 @@ failed = [name for name, passed in checks.items() if not passed]
 if failed:
     raise SystemExit("FAIL: " + "; ".join(failed))
 
+report = Path("image-optimization-report.txt")
+if not report.is_file() or "Pixel validation: exact RGBA byte comparison passed" not in report.read_text(encoding="utf-8"):
+    raise SystemExit("FAIL: pixel-exact image optimization report is missing")
+
 print(f"PASS: {len(checks)}/{len(checks)} source and UI regression checks")
 print("PASS: Sound on/off and Full screen on/off source paths")
 print("PASS: bottom-of-screen controls and text remain hidden")
 print("PASS: original Android-port HUD artwork is retained")
 print("PASS: every completed game prompts for a name and enters local My Scores")
 print("PASS: the native 3-ball and Game Over logic remains unchanged")
+print("PASS: Settings displays version 1.2.8")
+print("PASS: converted artwork is lossless WebP; Nine-patch PNGs remain intact")

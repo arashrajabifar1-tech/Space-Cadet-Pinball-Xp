@@ -57,10 +57,26 @@ with ZipFile(apk) as z:
         if actual != manifest[Path(name).name]:
             raise SystemExit(f"Audio content changed during packaging: {name}")
 
-    baseline_apk_bytes = 5_114_091
-    if apk.stat().st_size > baseline_apk_bytes - 200_000:
+    image_report_path = Path("image-optimization-report.txt")
+    if not image_report_path.is_file():
+        raise SystemExit("Lossless image optimization report is missing")
+    image_report = image_report_path.read_text(encoding="utf-8")
+    import re
+    match_count = re.search(r"Converted PNG files: (\d+)", image_report)
+    match_saved = re.search(r"Lossless WebP total savings: (\d+) bytes", image_report)
+    if not match_count or not match_saved or int(match_count.group(1)) < 1 or int(match_saved.group(1)) < 25_000:
+        raise SystemExit("Lossless image optimization did not meet its verified minimum savings")
+    webp_images = [
+        n for n in names
+        if n.startswith("res/") and n.lower().endswith(".webp") and z.getinfo(n).file_size > 0
+    ]
+    if not webp_images:
+        raise SystemExit("No non-empty WebP resources were packaged in the APK")
+
+    baseline_apk_bytes = 4_560_279
+    if apk.stat().st_size > baseline_apk_bytes - 30_000:
         raise SystemExit(
-            f"APK reduction is below 200 KB: current {apk.stat().st_size}, "
+            f"APK reduction vs 1.2.7 is below 30 KB: current {apk.stat().st_size}, "
             f"baseline {baseline_apk_bytes}"
         )
 
@@ -85,8 +101,10 @@ with ZipFile(apk) as z:
     print(f"Retained WAV effects: {len(wavs)}")
     print(f"Retained MIDI themes: {len(midis)}")
     print(f"Lossless audio compression savings: {audio_raw - audio_packed} bytes")
+    print(f"Lossless WebP image savings: {int(match_saved.group(1))} bytes")
+    print(f"Packaged WebP resources: {len(webp_images)}")
     print(f"Required original game assets: {len(required)}/{len(required)}")
     print("Default HUD artwork: retained")
     print("Optional MP3: absent")
     print("Firebase telemetry: absent")
-    print(f"APK reduction vs 1.2.6: {baseline_apk_bytes - apk.stat().st_size} bytes")
+    print(f"APK reduction vs 1.2.7: {baseline_apk_bytes - apk.stat().st_size} bytes")
