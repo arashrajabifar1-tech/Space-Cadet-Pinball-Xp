@@ -38,7 +38,7 @@ old_release = """        release {
         }"""
 new_release = """        release {
             minifyEnabled true
-            shrinkResources true
+            // Keep the user-supplied HUD artwork and other XML-referenced assets intact.
             signingConfig signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             multiDexEnabled true
@@ -1000,16 +1000,14 @@ shutil.copyfile(source_art, hud_art)
 if hud_art.read_bytes()[:4] != b"RIFF" or hud_art.read_bytes()[8:12] != b"WEBP":
     raise SystemExit("The supplied pilot artwork is not a valid WebP image.")
 
-# Resource shrinking can otherwise discard an image referenced only by generated HUD XML.
-keep_dir = root / "app/src/main/res/raw"
-keep_dir.mkdir(parents=True, exist_ok=True)
-keep_file = keep_dir / "keep.xml"
-keep_file.write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\n'
-    '<resources xmlns:tools="http://schemas.android.com/tools"\n'
-    '    tools:keep="@drawable/hud_pilot" />\n',
-    encoding="utf-8",
-)
+# Resource shrinking is deliberately disabled for this build profile.
+# Validate the actual generated resource and its XML reference before Gradle starts.
+layout_check = root / "app/src/main/res/layout/activity_main.xml"
+layout_text = layout_check.read_text(encoding="utf-8")
+if "@drawable/hud_pilot" not in layout_text:
+    raise SystemExit("Generated gameplay layout does not reference the supplied HUD artwork.")
+if not hud_art.is_file() or hud_art.stat().st_size < 1000:
+    raise SystemExit("Supplied HUD artwork is missing or unexpectedly small after installation.")
 
 # Replace the generated splash/placeholder image with the user's original pilot artwork.
 layout_path = root / "app/src/main/res/layout/activity_main.xml"
