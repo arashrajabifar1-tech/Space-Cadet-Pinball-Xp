@@ -77,8 +77,10 @@ jobs:
           tag_name: v1.2.7
           name: Space Cadet Pinball XP 1.2.7 (ARM64)
           body: |
-            Android ARM64 release with only Sound and Full screen in Settings,
-            game result in My Scores.
+            Android ARM64 release with Android resource shrinking and byte-preserving
+            compressed WAV/MIDI packaging. All 60 sound effects and both original MIDI
+            themes are SHA-256 verified and extracted under their original filenames.
+            Settings keeps only Sound and Full screen; finished games are saved in My Scores.
           files: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
             apk-sha256.txt
