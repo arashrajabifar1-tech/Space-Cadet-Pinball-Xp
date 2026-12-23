@@ -21,8 +21,8 @@ gradle = replace_once(gradle, "    compileSdk 33\n", "    compileSdk 33\n    ndk
 gradle = replace_once(gradle, "    id 'com.google.gms.google-services'\n", "", "Google Services plugin")
 gradle = replace_once(gradle, '        applicationId "com.fexed.spacecadetpinball"\n',
                       '        applicationId "com.tizandish.spacecadetxp"\n', "application ID")
-gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 6\n", "version code")
-gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.3"\n', "version name")
+gradle = replace_once(gradle, "        versionCode 13\n", "        versionCode 7\n", "version code")
+gradle = replace_once(gradle, '        versionName "2.5"\n', '        versionName "1.2.8"\n', "version name")
 gradle = replace_once(gradle, "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n",
                       "        testInstrumentationRunner \"androidx.test.runner.AndroidJUnitRunner\"\n        ndk { abiFilters 'arm64-v8a' }\n",
                       "ARM64 ABI insertion point")
@@ -978,7 +978,7 @@ manifest = manifest_path.read_text(encoding="utf-8")
 manifest = manifest.replace('    <uses-permission android:name="android.permission.INTERNET" />\n', "")
 manifest_path.write_text(manifest, encoding="utf-8")
 
-print("Configured Space Cadet Pinball XP 1.2.5: image-backed scoreboard, expanded gameplay viewport, blue project link, local My Scores, cheat-free settings, and single-tap restart.")
+print("Configured Space Cadet Pinball XP 1.2.8: image-backed scoreboard, expanded gameplay viewport, blue project link, local My Scores, cheat-free settings, and single-tap restart.")
 
 
 # Space Cadet Pinball XP 1.2.6: two settings and complete local score entry.
