@@ -95,6 +95,7 @@ jobs:
             All 60 WAV effects and both MIDI themes retain their original SHA-256 digests.
             Unreferenced table.bmp is omitted only after a source-wide literal-reference audit.
             Lossy Opus conversion was rejected by quality/size tests; original effects remain unchanged.
+            A separate package ID lets this debug-signed edition coexist with the old 1.2.8 install.
             Settings displays version 1.2.9; Sound, Full screen, and local My Scores are retained.
           files: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
