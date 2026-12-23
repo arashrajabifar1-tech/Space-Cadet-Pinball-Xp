@@ -55,6 +55,11 @@ checks = {
     "My Scores shortcut remains available": view_by_id(settings_root, "rankingbtn") is not None and "My Scores" in strings,
     "player name remains editable": view_by_id(settings_root, "inpttxtusername") is not None,
     "Launcher app name is exactly Space Cadet Pinball XP": any(item.get("name") == "app_name" and (item.text or "").strip() == "Space Cadet Pinball XP" for item in strings_root.findall("string")),
+    "New package ID and app preference namespace match": (
+        'applicationId "com.tizandish.spacecadetpinballxp"' in gradle
+        and 'getSharedPreferences("com.tizandish.spacecadetpinballxp", Context.MODE_PRIVATE)' in main
+        and 'PREFS_NAME = "com.tizandish.spacecadetpinballxp"' in read("app/src/main/java/com/fexed/spacecadetpinball/MyScoresStore.java")
+    ),
     "Settings displays only the version name, not the numeric version code": (
         "mBinding.verstxtv.setText(BuildConfig.VERSION_NAME);" in settings
         and "BuildConfig.VERSION_CODE" not in settings
