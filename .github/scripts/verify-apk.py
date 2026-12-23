@@ -23,8 +23,19 @@ with ZipFile(apk) as z:
     if missing:
         raise SystemExit(f"Required original game assets missing: {missing}")
 
-    if not any(Path(n).name == "hud_pilot.webp" for n in names):
+    artwork_entries = [
+        n for n in names
+        if Path(n).stem == "hud_pilot" and n.startswith("res/")
+    ]
+    if not artwork_entries:
         raise SystemExit("The user's pilot-in-spacecraft HUD artwork is missing from the APK")
+    artwork_data = z.read(artwork_entries[0])
+    is_webp = artwork_data[:4] == b"RIFF" and artwork_data[8:12] == b"WEBP"
+    is_png = artwork_data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+    if not (is_webp or is_png):
+        raise SystemExit(
+            f"HUD artwork resource has an unexpected or invalid image format: {artwork_entries[0]}"
+        )
 
     if any(n.lower().endswith("/pinball.mp3") or n.lower() == "assets/pinball.mp3" for n in names):
         raise SystemExit("Optional MP3 soundtrack unexpectedly remains in APK")
