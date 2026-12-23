@@ -1,4 +1,4 @@
-name: Space Cadet Pinball XP 1.2.6 - ARM64 build
+name: Space Cadet Pinball XP 1.2.7 - ARM64 build
 
 on:
   workflow_dispatch:
@@ -38,6 +38,9 @@ jobs:
       - name: Configure compact ARM64 edition
         run: python3 .github/scripts/configure-optimized-build.py arm64
 
+      - name: Losslessly compress packaged game audio
+        run: python3 .github/scripts/compress-audio-assets.py
+
       - name: Verify customized game flow and Settings
         run: python3 .github/scripts/verify-game-flow.py
 
@@ -60,7 +63,7 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Space-Cadet-Pinball-XP-1.2.6-ARM64
+          name: Space-Cadet-Pinball-XP-1.2.7-ARM64
           path: |
             vendor/android-port/app/build/outputs/apk/release/app-release.apk
             apk-sha256.txt
@@ -71,8 +74,8 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.6
-          name: Space Cadet Pinball XP 1.2.6 (ARM64)
+          tag_name: v1.2.7
+          name: Space Cadet Pinball XP 1.2.7 (ARM64)
           body: |
             Android ARM64 release with only Sound and Full screen in Settings,
             game result in My Scores.
