@@ -50,6 +50,6 @@ with ZipFile(apk) as z:
     print(f"Native libraries: {len(native_libs)}")
     print(f"Retained WAV effects: {len(wavs)}")
     print(f"Required original game assets: {len(required)}/{len(required)}")
-    print("User-supplied HUD pilot artwork: present")
+    print("Default HUD artwork: retained")
     print("Optional MP3: absent")
     print("Firebase telemetry: absent")
