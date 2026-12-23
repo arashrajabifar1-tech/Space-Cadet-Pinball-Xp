@@ -1000,6 +1000,17 @@ shutil.copyfile(source_art, hud_art)
 if hud_art.read_bytes()[:4] != b"RIFF" or hud_art.read_bytes()[8:12] != b"WEBP":
     raise SystemExit("The supplied pilot artwork is not a valid WebP image.")
 
+# Resource shrinking can otherwise discard an image referenced only by generated HUD XML.
+keep_dir = root / "app/src/main/res/raw"
+keep_dir.mkdir(parents=True, exist_ok=True)
+keep_file = keep_dir / "keep.xml"
+keep_file.write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\\n'
+    '<resources xmlns:tools="http://schemas.android.com/tools"\\n'
+    '    tools:keep="@drawable/hud_pilot" />\\n',
+    encoding="utf-8",
+)
+
 # Replace the generated splash/placeholder image with the user's original pilot artwork.
 layout_path = root / "app/src/main/res/layout/activity_main.xml"
 layout_tree = ET.parse(layout_path)
