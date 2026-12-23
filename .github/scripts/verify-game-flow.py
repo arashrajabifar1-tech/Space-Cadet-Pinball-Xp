@@ -97,6 +97,6 @@ if failed:
 print(f"PASS: {len(checks)}/{len(checks)} source and UI regression checks")
 print("PASS: Sound on/off and Full screen on/off source paths")
 print("PASS: bottom-of-screen controls and text remain hidden")
-print("PASS: user-supplied pilot artwork is packaged as the HUD background")
+print("PASS: original Android-port HUD artwork is retained")
 print("PASS: every completed game prompts for a name and enters local My Scores")
 print("PASS: the native 3-ball and Game Over logic remains unchanged")
